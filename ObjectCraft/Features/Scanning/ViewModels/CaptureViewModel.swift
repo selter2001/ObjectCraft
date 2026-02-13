@@ -9,8 +9,7 @@ import RealityKit
 import ARKit
 
 /// Manages ObjectCaptureSession lifecycle and state.
-/// ObjectCaptureView handles all AR visualization, bounding box tracking, and detection
-/// internally — we only manage session creation, state observation, and capture controls.
+/// ObjectCaptureView handles AR visualization, bounding box, and detection internally.
 @MainActor
 @Observable
 final class CaptureViewModel {
@@ -19,13 +18,7 @@ final class CaptureViewModel {
 
     #if !targetEnvironment(simulator)
     @ObservationIgnored
-    var objectCaptureSession: ObjectCaptureSession? {
-        willSet { detachListeners() }
-        didSet {
-            guard objectCaptureSession != nil else { return }
-            attachListeners()
-        }
-    }
+    var objectCaptureSession: ObjectCaptureSession?
     #endif
 
     // MARK: - Published State
@@ -36,14 +29,12 @@ final class CaptureViewModel {
     private(set) var captureError: CaptureError?
     private(set) var numberOfImages: Int = 0
     private(set) var userCompletedScanPass: Bool = false
-    /// Observed by view to know when session is available (objectCaptureSession is @ObservationIgnored)
     private(set) var hasActiveSession: Bool = false
 
     // MARK: - Private Properties
 
     private var captureFolder: CaptureFolderManager?
-    private var stateTask: Task<Void, Never>?
-    private var imageCountTask: Task<Void, Never>?
+    private var pollingTask: Task<Void, Never>?
     private var didStartUp = false
     private let lidarService = LiDARDetectionService()
 
@@ -62,7 +53,6 @@ final class CaptureViewModel {
 
     // MARK: - Public Methods
 
-    /// Called from onAppear — guarded against multiple calls
     func startUp() {
         guard !didStartUp else { return }
         didStartUp = true
@@ -75,7 +65,6 @@ final class CaptureViewModel {
         createSession()
     }
 
-    /// Start capture (user taps "Start Capture")
     func startCapturing() {
         #if !targetEnvironment(simulator)
         objectCaptureSession?.startCapturing()
@@ -84,7 +73,6 @@ final class CaptureViewModel {
         #endif
     }
 
-    /// Flip object for new scan pass
     func beginNewScanPassAfterFlip() {
         #if !targetEnvironment(simulator)
         objectCaptureSession?.beginNewScanPassAfterFlip()
@@ -92,7 +80,6 @@ final class CaptureViewModel {
         #endif
     }
 
-    /// Finish capture
     func finishCapture() {
         captureState = .finishing
         #if !targetEnvironment(simulator)
@@ -102,21 +89,26 @@ final class CaptureViewModel {
         #endif
     }
 
-    /// Cancel and clean up files
     func cancelCapture() {
+        stopPolling()
         #if !targetEnvironment(simulator)
         objectCaptureSession?.cancel()
+        objectCaptureSession = nil
         #endif
         if let folder = captureFolder { try? folder.cleanup() }
-        reset()
+        hasActiveSession = false
+        captureState = .idle
+        captureError = nil
+        numberOfImages = 0
+        userCompletedScanPass = false
+        captureFolder = nil
     }
 
-    /// Reset after completion (keeps files for reconstruction)
     func resetSession() {
+        stopPolling()
         #if !targetEnvironment(simulator)
         objectCaptureSession = nil
         #endif
-        stopImageCountPolling()
         hasActiveSession = false
         captureState = .idle
         captureError = nil
@@ -126,13 +118,11 @@ final class CaptureViewModel {
         didStartUp = false
     }
 
-    /// Retry after failure
     func retry() {
+        stopPolling()
         #if !targetEnvironment(simulator)
-        if objectCaptureSession != nil {
-            objectCaptureSession?.cancel()
-            objectCaptureSession = nil
-        }
+        objectCaptureSession?.cancel()
+        objectCaptureSession = nil
         #endif
         if let oldFolder = captureFolder { try? oldFolder.cleanup() }
         captureFolder = nil
@@ -156,10 +146,13 @@ final class CaptureViewModel {
             var configuration = ObjectCaptureSession.Configuration()
             configuration.checkpointDirectory = folder.snapshotsURL
 
-            // Attach listener BEFORE start so we catch all state transitions
             objectCaptureSession = session
             hasActiveSession = true
             session.start(imagesDirectory: folder.imagesURL, configuration: configuration)
+
+            // Poll session.state every 500ms — reliable, no race conditions.
+            // stateUpdates async stream misses events when Task starts after state transitions.
+            startPolling()
             #else
             captureState = .detecting
             hasActiveSession = true
@@ -171,66 +164,33 @@ final class CaptureViewModel {
         }
     }
 
-    private func reset() {
-        #if !targetEnvironment(simulator)
-        objectCaptureSession = nil
-        #endif
-        stopImageCountPolling()
-        hasActiveSession = false
-        captureState = .idle
-        captureError = nil
-        numberOfImages = 0
-        userCompletedScanPass = false
-        captureFolder = nil
-    }
-
-    private func attachListeners() {
-        #if !targetEnvironment(simulator)
-        guard let session = objectCaptureSession else { return }
-
-        stateTask = Task { @MainActor in
-            for await state in session.stateUpdates {
-                self.handleStateUpdate(state)
-            }
-        }
-        #endif
-    }
-
-    private func detachListeners() {
-        stateTask?.cancel()
-        stateTask = nil
-    }
-
-    private func startImageCountPolling() {
-        imageCountTask?.cancel()
-        imageCountTask = Task { @MainActor in
+    private func startPolling() {
+        pollingTask?.cancel()
+        pollingTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
-                if let folder = captureFolder {
-                    numberOfImages = folder.getCapturedImageCount()
-                }
-                #if !targetEnvironment(simulator)
-                if let session = objectCaptureSession {
-                    userCompletedScanPass = session.userCompletedScanPass
-                }
-                #endif
-                try? await Task.sleep(for: .seconds(1))
+                guard let self else { return }
+                self.pollSessionState()
+                try? await Task.sleep(for: .milliseconds(500))
             }
         }
     }
 
-    private func stopImageCountPolling() {
-        imageCountTask?.cancel()
-        imageCountTask = nil
+    private func stopPolling() {
+        pollingTask?.cancel()
+        pollingTask = nil
     }
 
     #if !targetEnvironment(simulator)
-    private func handleStateUpdate(_ newState: ObjectCaptureSession.CaptureState) {
-        switch newState {
+    private func pollSessionState() {
+        guard let session = objectCaptureSession else { return }
+
+        let sessionState = session.state
+
+        switch sessionState {
         case .initializing:
             captureState = .initializing
 
         case .ready:
-            // ObjectCaptureView handles detection automatically — do NOT call startDetecting()
             captureState = .ready
 
         case .detecting:
@@ -238,23 +198,25 @@ final class CaptureViewModel {
 
         case .capturing:
             captureState = .capturing
-            startImageCountPolling()
+            if let folder = captureFolder {
+                numberOfImages = folder.getCapturedImageCount()
+            }
+            userCompletedScanPass = session.userCompletedScanPass
 
         case .finishing:
-            stopImageCountPolling()
             captureState = .finishing
 
         case .completed:
-            stopImageCountPolling()
             captureState = .completed
+            stopPolling()
             if let folder = captureFolder {
                 numberOfImages = folder.getCapturedImageCount()
             }
 
         case .failed(let error):
-            stopImageCountPolling()
             captureError = .sessionFailed(error.localizedDescription)
             captureState = .failed
+            stopPolling()
 
         @unknown default:
             break
