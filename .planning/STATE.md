@@ -5,33 +5,34 @@
 See: .planning/PROJECT.md (updated 2026-02-13)
 
 **Core value:** Users can turn any physical object into a high-quality 3D model (.usdz/.obj) through a guided, error-proof scanning workflow — from capture to export in one session
-**Current focus:** Phase 1 - Project Setup & Infrastructure
+**Current focus:** Phase 2 - Guided Capture
 
 ## Current Position
 
-Phase: 1 of 5 (Project Setup & Infrastructure)
-Plan: 2 of 2 in current phase
-Status: Phase complete
-Last activity: 2026-02-13 - Completed 01-01-PLAN.md (Xcode project setup) and 01-02-PLAN.md (repository documentation)
+Phase: 2 of 5 (Guided Capture)
+Plan: 1 of 5 in current phase
+Status: In progress
+Last activity: 2026-02-13 - Completed 02-01-PLAN.md (capture foundation services)
 
-Progress: [██████████] 100% (Phase 1: 2/2 plans)
+Progress: [████████████░░░░░░░░░░░░░░░░] 35.7% (Overall: 3/14 plans complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 2
-- Average duration: 2.5 min
-- Total execution time: ~0.08 hours
+- Total plans completed: 3
+- Average duration: 2.8 min
+- Total execution time: ~0.13 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-project-setup-infrastructure | 2/2 | 5 min | 2.5 min |
+| 02-guided-capture | 1/5 | 3.5 min | 3.5 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (3 min), 01-02 (2 min)
-- Trend: N/A (insufficient data)
+- Last 5 plans: 01-01 (3 min), 01-02 (2 min), 02-01 (3.5 min)
+- Trend: Stable (averaging 2.8 min/plan)
 
 *Updated after each plan completion*
 
@@ -52,6 +53,10 @@ Recent decisions affecting current work:
 - async/await for AVCaptureDevice.requestAccess instead of completion handlers (01-01)
 - Single-file bilingual README (English first, Polish below separator) for immediate GitHub visibility (01-02)
 - XcodeGen step included in Getting Started since project uses project.yml (01-02)
+- @Observable instead of ObservableObject for ViewModels (02-01)
+- Conditional compilation for ObjectCaptureSession in simulator builds (02-01)
+- CaptureFolderManager as Sendable struct for thread safety (02-01)
+- Framework-agnostic error enum wrapping description strings (02-01)
 
 ### Pending Todos
 
@@ -63,6 +68,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-02-13 - Phase 1 execution (plans 01 and 02)
-Stopped at: Phase 1 complete (project setup + documentation). Ready for Phase 2 planning.
-Resume file: .planning/phases/01-project-setup-infrastructure/01-01-SUMMARY.md
+Last session: 2026-02-13 - Phase 2 execution (plan 01)
+Stopped at: Completed 02-01-PLAN.md (capture foundation services). Ready for 02-02 (CaptureViewModel).
+Resume file: .planning/phases/02-guided-capture/02-01-SUMMARY.md
