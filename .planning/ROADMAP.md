@@ -12,7 +12,7 @@ ObjectCraft delivers professional 3D object scanning in five phases: establish X
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Project Setup & Infrastructure** - Xcode project, MVVM architecture, repository structure
+- [x] **Phase 1: Project Setup & Infrastructure** - Xcode project, MVVM architecture, repository structure ✓
 - [ ] **Phase 2: Guided Capture** - LiDAR-based object capture with real-time feedback
 - [ ] **Phase 3: Model Reconstruction** - On-device photogrammetry processing
 - [ ] **Phase 4: Gallery & Preview** - Scan management with 3D model preview
@@ -33,8 +33,8 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: 2 plans
 
 Plans:
-- [ ] 01-01-PLAN.md — Xcode project with MVVM structure and camera permission flow
-- [ ] 01-02-PLAN.md — Bilingual README, MIT LICENSE, and .gitignore
+- [x] 01-01-PLAN.md — Xcode project with MVVM structure and camera permission flow
+- [x] 01-02-PLAN.md — Bilingual README, MIT LICENSE, and .gitignore
 
 ### Phase 2: Guided Capture
 **Goal**: Users can capture objects using LiDAR-guided workflow with real-time feedback on coverage, lighting, and session state
@@ -101,7 +101,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Project Setup & Infrastructure | 0/2 | Planning complete | - |
+| 1. Project Setup & Infrastructure | 2/2 | ✓ Complete | 2026-02-13 |
 | 2. Guided Capture | 0/TBD | Not started | - |
 | 3. Model Reconstruction | 0/TBD | Not started | - |
 | 4. Gallery & Preview | 0/TBD | Not started | - |
