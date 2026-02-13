@@ -1,0 +1,31 @@
+name: ObjectCraft
+options:
+  bundleIdPrefix: com.wojciecholszak
+  deploymentTarget:
+    iOS: "18.0"
+  xcodeVersion: "16.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6"
+    SWIFT_STRICT_CONCURRENCY: complete
+    TARGETED_DEVICE_FAMILY: "1,2"
+
+targets:
+  ObjectCraft:
+    type: application
+    platform: iOS
+    sources:
+      - path: ObjectCraft
+        excludes:
+          - "**/.gitkeep"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.wojciecholszak.ObjectCraft
+        DEVELOPMENT_TEAM: ""
+        INFOPLIST_FILE: ObjectCraft/App/Info.plist
+        GENERATE_INFOPLIST_FILE: true
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
