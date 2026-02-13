@@ -165,9 +165,8 @@ final class CaptureViewModel {
 
             session.start(imagesDirectory: folder.imagesURL, configuration: configuration)
             objectCaptureSession = session
-            hasActiveSession = true
-            // State will move to .detecting via stateUpdates listener
-            // (.initializing → .ready → auto startDetecting → .detecting)
+            // Don't set hasActiveSession here — wait until session reaches .ready
+            // to avoid mounting ObjectCaptureView during heavy .initializing phase
             #else
             captureState = .detecting
             #endif
@@ -242,8 +241,8 @@ final class CaptureViewModel {
             stopImageCountPolling()
             numberOfImages = 0
             userCompletedScanPass = false
-            // Transition to detecting immediately so UI shows controls.
-            // ObjectCaptureView shows its own coaching UI during detection.
+            // Session is ready — safe to mount ObjectCaptureView now
+            hasActiveSession = true
             captureState = .detecting
             _ = objectCaptureSession?.startDetecting()
 

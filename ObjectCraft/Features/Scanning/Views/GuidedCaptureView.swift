@@ -39,10 +39,11 @@ struct GuidedCaptureView: View {
     @ViewBuilder
     private var captureView: some View {
         #if !targetEnvironment(simulator)
-        if viewModel.hasActiveSession, let session = viewModel.objectCaptureSession {
+        if viewModel.captureState != .initializing,
+           let session = viewModel.objectCaptureSession {
+            // Only mount ObjectCaptureView AFTER session passes .initializing.
+            // Mounting it during init causes resource contention → SIGKILL.
             ZStack {
-                // ObjectCaptureView provides camera preview, bounding box,
-                // coverage dots, and its own coaching UI ("Move iPhone", etc.)
                 ObjectCaptureView(session: session)
                     .ignoresSafeArea()
 
@@ -53,7 +54,7 @@ struct GuidedCaptureView: View {
                 }
             }
         } else {
-            // Brief loading while session is being created
+            // Lightweight loading while ARKit/camera pipeline starts
             loadingView
         }
         #else
