@@ -97,6 +97,23 @@ final class CaptureViewModel {
         }
     }
 
+    /// Start capture phase (transitions from .detecting to .capturing)
+    func startCapturing() {
+        #if !targetEnvironment(simulator)
+        objectCaptureSession?.startCapturing()
+        #else
+        captureState = .capturing
+        #endif
+    }
+
+    /// Signal that user has flipped the object and is starting a new scan pass
+    func beginNewScanPassAfterFlip() {
+        #if !targetEnvironment(simulator)
+        objectCaptureSession?.beginNewScanPassAfterFlip()
+        userCompletedScanPass = false
+        #endif
+    }
+
     /// Finish capture and complete session
     func finishCapture() async {
         captureState = .finishing

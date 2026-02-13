@@ -6,8 +6,8 @@
 import SwiftUI
 import RealityKit
 
-/// Guided capture interface — ObjectCaptureView handles detection, bounding box,
-/// coverage dial, and capture controls natively. We only add completion/error screens.
+/// Guided capture interface — ObjectCaptureView provides camera preview, bounding box,
+/// and coverage visualization. We provide session control buttons and state screens.
 struct GuidedCaptureView: View {
     @State private var viewModel = CaptureViewModel()
     @Environment(\.scenePhase) private var scenePhase
@@ -28,7 +28,7 @@ struct GuidedCaptureView: View {
                 }
             }
         }
-        .navigationBarBackButtonHidden(viewModel.captureState != .idle)
+        .navigationBarHidden(true)
         .onAppear {
             viewModel.checkLiDARSupport()
         }
@@ -45,23 +45,34 @@ struct GuidedCaptureView: View {
     private var captureView: some View {
         #if !targetEnvironment(simulator)
         if let session = viewModel.objectCaptureSession {
-            // ObjectCaptureView provides: camera preview, bounding box, coverage dial,
-            // orientation guidance, start capture button — all built-in
-            ObjectCaptureView(session: session)
-                .ignoresSafeArea()
-                .overlay(alignment: .topLeading) {
-                    Button {
-                        viewModel.cancelCapture()
-                        dismiss()
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.title)
-                            .symbolRenderingMode(.palette)
-                            .foregroundStyle(.white, .white.opacity(0.3))
+            ZStack {
+                ObjectCaptureView(session: session)
+                    .ignoresSafeArea()
+
+                // Control buttons overlay — positioned to not block bounding box interaction
+                VStack {
+                    // Top bar: cancel button
+                    HStack {
+                        Button {
+                            viewModel.cancelCapture()
+                            dismiss()
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.title)
+                                .symbolRenderingMode(.palette)
+                                .foregroundStyle(.white, .black.opacity(0.5))
+                        }
+                        Spacer()
                     }
-                    .padding(.leading, 16)
-                    .padding(.top, 16)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 8)
+
+                    Spacer()
+
+                    // Bottom bar: state-dependent controls
+                    captureControls
                 }
+            }
         } else {
             startScanView
         }
@@ -70,10 +81,106 @@ struct GuidedCaptureView: View {
         #endif
     }
 
+    // MARK: - Capture Controls
+
+    @ViewBuilder
+    private var captureControls: some View {
+        switch viewModel.captureState {
+        case .detecting:
+            Button {
+                viewModel.startCapturing()
+            } label: {
+                Text("Start Capture")
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(.blue, in: RoundedRectangle(cornerRadius: 14))
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 40)
+
+        case .capturing:
+            VStack(spacing: 12) {
+                // Photo count
+                HStack(spacing: 6) {
+                    Image(systemName: "photo.fill")
+                        .foregroundStyle(.white)
+                    Text("\(viewModel.numberOfImages) photos")
+                        .foregroundStyle(.white)
+                        .font(.subheadline.weight(.medium))
+                }
+                .padding(.vertical, 8)
+                .padding(.horizontal, 16)
+                .background(.black.opacity(0.5), in: Capsule())
+
+                HStack(spacing: 12) {
+                    // Flip button (when scan pass completed)
+                    if viewModel.userCompletedScanPass {
+                        Button {
+                            viewModel.beginNewScanPassAfterFlip()
+                        } label: {
+                            Label("Flip", systemImage: "arrow.triangle.2.circlepath")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.white)
+                                .padding(.vertical, 12)
+                                .padding(.horizontal, 20)
+                                .background(.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))
+                        }
+                    }
+
+                    // Finish button
+                    Button {
+                        Task { await viewModel.finishCapture() }
+                    } label: {
+                        Text("Finish")
+                            .font(.headline)
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 16)
+                            .background(.blue, in: RoundedRectangle(cornerRadius: 14))
+                    }
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 40)
+
+        case .finishing:
+            VStack(spacing: 8) {
+                ProgressView()
+                    .tint(.white)
+                Text("Processing...")
+                    .font(.subheadline)
+                    .foregroundStyle(.white)
+            }
+            .padding(20)
+            .background(.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))
+            .padding(.bottom, 40)
+
+        default:
+            EmptyView()
+        }
+    }
+
     // MARK: - Start Scan View
 
     private var startScanView: some View {
         VStack(spacing: 24) {
+            // Top bar matches capture view
+            HStack {
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.title)
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(.secondary, .quaternary)
+                }
+                Spacer()
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+
             Spacer()
 
             Image(systemName: "viewfinder.circle.fill")
@@ -97,14 +204,13 @@ struct GuidedCaptureView: View {
             } label: {
                 Text("Start New Scan")
                     .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(.blue)
                     .foregroundStyle(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(.blue, in: RoundedRectangle(cornerRadius: 14))
             }
-            .padding(.horizontal, 32)
-            .padding(.bottom, 48)
+            .padding(.horizontal, 24)
+            .padding(.bottom, 40)
         }
     }
 
@@ -135,14 +241,13 @@ struct GuidedCaptureView: View {
             } label: {
                 Text("Done")
                     .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(.blue)
                     .foregroundStyle(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(.blue, in: RoundedRectangle(cornerRadius: 14))
             }
-            .padding(.horizontal, 32)
-            .padding(.bottom, 48)
+            .padding(.horizontal, 24)
+            .padding(.bottom, 40)
         }
     }
 
@@ -178,11 +283,10 @@ struct GuidedCaptureView: View {
                 } label: {
                     Text("Try Again")
                         .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(.blue)
                         .foregroundStyle(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                        .background(.blue, in: RoundedRectangle(cornerRadius: 14))
                 }
 
                 Button {
@@ -193,8 +297,8 @@ struct GuidedCaptureView: View {
                         .foregroundStyle(.blue)
                 }
             }
-            .padding(.horizontal, 32)
-            .padding(.bottom, 48)
+            .padding(.horizontal, 24)
+            .padding(.bottom, 40)
         }
     }
 
@@ -229,14 +333,13 @@ struct GuidedCaptureView: View {
             } label: {
                 Text("Back")
                     .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(.blue)
                     .foregroundStyle(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(.blue, in: RoundedRectangle(cornerRadius: 14))
             }
-            .padding(.horizontal, 32)
-            .padding(.bottom, 48)
+            .padding(.horizontal, 24)
+            .padding(.bottom, 40)
         }
     }
 
@@ -263,14 +366,13 @@ struct GuidedCaptureView: View {
             } label: {
                 Text("Back")
                     .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(.blue)
                     .foregroundStyle(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(.blue, in: RoundedRectangle(cornerRadius: 14))
             }
-            .padding(.horizontal, 32)
-            .padding(.bottom, 48)
+            .padding(.horizontal, 24)
+            .padding(.bottom, 40)
         }
     }
 }
