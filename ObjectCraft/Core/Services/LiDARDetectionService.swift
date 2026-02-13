@@ -6,8 +6,9 @@
 //
 
 import Foundation
-import ARKit
+import SwiftUI
 import RealityKit
+import ARKit
 
 /// Service for detecting LiDAR hardware capability using dual ARKit + RealityKit checks
 @MainActor
