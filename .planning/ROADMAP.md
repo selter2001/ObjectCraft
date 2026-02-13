@@ -46,10 +46,11 @@ Plans:
   3. User sees real-time capture feedback (coverage dial, image count, lighting warnings)
   4. Capture session preserves state when interrupted (phone call, notification) and allows resume
   5. Captured images with depth data saved to disk in Images/ directory
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] TBD
+- [ ] 02-01-PLAN.md — Foundation services: LiDAR detection, capture folder management, error types
+- [ ] 02-02-PLAN.md — CaptureViewModel, GuidedCaptureView, and ContentView integration
 
 ### Phase 3: Model Reconstruction
 **Goal**: Users can reconstruct 3D models on-device from captured photos with progress monitoring and quality selection
@@ -102,7 +103,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Project Setup & Infrastructure | 2/2 | ✓ Complete | 2026-02-13 |
-| 2. Guided Capture | 0/TBD | Not started | - |
+| 2. Guided Capture | 0/2 | Not started | - |
 | 3. Model Reconstruction | 0/TBD | Not started | - |
 | 4. Gallery & Preview | 0/TBD | Not started | - |
 | 5. Export Workflows | 0/TBD | Not started | - |
