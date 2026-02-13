@@ -5,20 +5,22 @@ struct ContentView: View {
     @State private var cameraPermission: AVAuthorizationStatus = .notDetermined
 
     var body: some View {
-        Group {
-            switch cameraPermission {
-            case .notDetermined:
-                welcomeView
-            case .authorized:
-                authorizedView
-            case .denied, .restricted:
-                deniedView
-            @unknown default:
-                welcomeView
+        NavigationStack {
+            Group {
+                switch cameraPermission {
+                case .notDetermined:
+                    welcomeView
+                case .authorized:
+                    authorizedView
+                case .denied, .restricted:
+                    deniedView
+                @unknown default:
+                    welcomeView
+                }
             }
-        }
-        .onAppear {
-            checkCameraPermission()
+            .onAppear {
+                checkCameraPermission()
+            }
         }
     }
 
@@ -66,21 +68,35 @@ struct ContentView: View {
         VStack(spacing: 24) {
             Spacer()
 
-            Image(systemName: "checkmark.circle.fill")
+            Image(systemName: "camera.fill")
                 .font(.system(size: 64))
-                .foregroundStyle(.green)
+                .foregroundStyle(.blue)
 
             VStack(spacing: 8) {
-                Text("Camera Access Granted")
-                    .font(.title2)
-                    .fontWeight(.semibold)
+                Text("ObjectCraft")
+                    .font(.largeTitle)
+                    .fontWeight(.bold)
 
-                Text("Ready for scanning")
-                    .font(.body)
+                Text("3D Object Scanner")
+                    .font(.headline)
                     .foregroundStyle(.secondary)
             }
 
             Spacer()
+
+            NavigationLink {
+                GuidedCaptureView()
+            } label: {
+                Text("Start Scanning")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(.blue)
+                    .foregroundStyle(.white)
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+            }
+            .padding(.horizontal, 32)
+            .padding(.bottom, 48)
         }
     }
 
