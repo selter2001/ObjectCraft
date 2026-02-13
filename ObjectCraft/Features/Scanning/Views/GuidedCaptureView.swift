@@ -6,9 +6,9 @@
 import SwiftUI
 import RealityKit
 
-/// Guided capture interface — session starts immediately on appear.
-/// ObjectCaptureView provides camera preview and bounding box auto-tracking.
-/// User only needs to tap "Start Capture" when ready.
+/// Guided capture interface.
+/// ObjectCaptureView manages camera preview, bounding box, detection, and coaching UI.
+/// We overlay session control buttons (Start Capture, Finish, etc.)
 struct GuidedCaptureView: View {
     @State private var viewModel = CaptureViewModel()
     @Environment(\.dismiss) private var dismiss
@@ -39,10 +39,9 @@ struct GuidedCaptureView: View {
     @ViewBuilder
     private var captureView: some View {
         #if !targetEnvironment(simulator)
-        if viewModel.captureState != .initializing,
-           let session = viewModel.objectCaptureSession {
-            // Only mount ObjectCaptureView AFTER session passes .initializing.
-            // Mounting it during init causes resource contention → SIGKILL.
+        if viewModel.hasActiveSession, let session = viewModel.objectCaptureSession {
+            // Mount ObjectCaptureView immediately — it handles its own initialization,
+            // camera startup, coaching UI ("Move iPhone"), and bounding box tracking.
             ZStack {
                 ObjectCaptureView(session: session)
                     .ignoresSafeArea()
@@ -54,7 +53,6 @@ struct GuidedCaptureView: View {
                 }
             }
         } else {
-            // Lightweight loading while ARKit/camera pipeline starts
             loadingView
         }
         #else
@@ -86,7 +84,9 @@ struct GuidedCaptureView: View {
     @ViewBuilder
     private var captureControls: some View {
         switch viewModel.captureState {
-        case .detecting:
+        case .ready, .detecting:
+            // "Start Capture" shown in both .ready and .detecting —
+            // ObjectCaptureView shows bounding box, user taps when ready
             Button {
                 viewModel.startCapturing()
             } label: {
@@ -177,18 +177,23 @@ struct GuidedCaptureView: View {
     private var loadingView: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-
             VStack {
-                topBarDismiss
-                Spacer()
-                VStack(spacing: 16) {
-                    ProgressView()
-                        .controlSize(.large)
-                        .tint(.white)
-                    Text("Preparing scanner...")
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.8))
+                HStack {
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.title)
+                            .symbolRenderingMode(.palette)
+                            .foregroundStyle(.white, .white.opacity(0.3))
+                    }
+                    Spacer()
                 }
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+
+                Spacer()
+                ProgressView()
+                    .controlSize(.large)
+                    .tint(.white)
                 Spacer()
             }
         }
@@ -199,36 +204,26 @@ struct GuidedCaptureView: View {
     private var completedView: some View {
         VStack(spacing: 24) {
             Spacer()
-
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 64))
                 .foregroundStyle(.green)
-
             VStack(spacing: 8) {
                 Text("Scan Complete")
-                    .font(.title2)
-                    .fontWeight(.semibold)
-
+                    .font(.title2).fontWeight(.semibold)
                 Text("\(viewModel.numberOfImages) images captured")
-                    .font(.body)
-                    .foregroundStyle(.secondary)
+                    .font(.body).foregroundStyle(.secondary)
             }
-
             Spacer()
-
             Button {
                 viewModel.resetSession()
                 dismiss()
             } label: {
                 Text("Done")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 16)
+                    .font(.headline).foregroundStyle(.white)
+                    .frame(maxWidth: .infinity).padding(.vertical, 16)
                     .background(.blue, in: RoundedRectangle(cornerRadius: 14))
             }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 40)
+            .padding(.horizontal, 24).padding(.bottom, 40)
         }
     }
 
@@ -237,141 +232,75 @@ struct GuidedCaptureView: View {
     private var failedView: some View {
         VStack(spacing: 24) {
             Spacer()
-
             Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 64))
-                .foregroundStyle(.red)
-
+                .font(.system(size: 64)).foregroundStyle(.red)
             VStack(spacing: 8) {
                 Text("Capture Failed")
-                    .font(.title2)
-                    .fontWeight(.semibold)
-
+                    .font(.title2).fontWeight(.semibold)
                 if let error = viewModel.captureError {
                     Text(error.localizedDescription)
-                        .font(.body)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 32)
+                        .font(.body).foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center).padding(.horizontal, 32)
                 }
             }
-
             Spacer()
-
             VStack(spacing: 12) {
-                Button {
-                    viewModel.retry()
-                } label: {
+                Button { viewModel.retry() } label: {
                     Text("Try Again")
-                        .font(.headline)
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
+                        .font(.headline).foregroundStyle(.white)
+                        .frame(maxWidth: .infinity).padding(.vertical, 16)
                         .background(.blue, in: RoundedRectangle(cornerRadius: 14))
                 }
-
-                Button {
-                    dismiss()
-                } label: {
-                    Text("Cancel")
-                        .font(.headline)
-                        .foregroundStyle(.blue)
+                Button { dismiss() } label: {
+                    Text("Cancel").font(.headline).foregroundStyle(.blue)
                 }
             }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 40)
+            .padding(.horizontal, 24).padding(.bottom, 40)
         }
     }
 
-    // MARK: - LiDAR Unavailable View
+    // MARK: - LiDAR Unavailable
 
     private var lidarUnavailableView: some View {
         VStack(spacing: 24) {
             Spacer()
-
             Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 64))
-                .foregroundStyle(.orange)
-
+                .font(.system(size: 64)).foregroundStyle(.orange)
             VStack(spacing: 8) {
                 Text("LiDAR Scanner Required")
-                    .font(.title2)
-                    .fontWeight(.semibold)
-
-                if let errorMessage = viewModel.lidarErrorMessage {
-                    Text(errorMessage)
-                        .font(.body)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 32)
+                    .font(.title2).fontWeight(.semibold)
+                if let msg = viewModel.lidarErrorMessage {
+                    Text(msg).font(.body).foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center).padding(.horizontal, 32)
                 }
             }
-
             Spacer()
-
-            Button {
-                dismiss()
-            } label: {
-                Text("Back")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 16)
+            Button { dismiss() } label: {
+                Text("Back").font(.headline).foregroundStyle(.white)
+                    .frame(maxWidth: .infinity).padding(.vertical, 16)
                     .background(.blue, in: RoundedRectangle(cornerRadius: 14))
             }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 40)
+            .padding(.horizontal, 24).padding(.bottom, 40)
         }
     }
 
-    // MARK: - Helpers
-
-    private var topBarDismiss: some View {
-        HStack {
-            Button {
-                dismiss()
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.title)
-                    .symbolRenderingMode(.palette)
-                    .foregroundStyle(.white, .white.opacity(0.3))
-            }
-            Spacer()
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
-    }
-
-    // MARK: - Simulator Placeholder
+    // MARK: - Simulator
 
     private var simulatorPlaceholderView: some View {
         VStack(spacing: 24) {
             Spacer()
-
             Image(systemName: "iphone.gen3")
-                .font(.system(size: 64))
-                .foregroundStyle(.gray)
-
+                .font(.system(size: 64)).foregroundStyle(.gray)
             Text("ObjectCaptureView requires a physical device")
-                .font(.body)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
-
+                .font(.body).foregroundStyle(.secondary)
+                .multilineTextAlignment(.center).padding(.horizontal, 32)
             Spacer()
-
-            Button {
-                dismiss()
-            } label: {
-                Text("Back")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 16)
+            Button { dismiss() } label: {
+                Text("Back").font(.headline).foregroundStyle(.white)
+                    .frame(maxWidth: .infinity).padding(.vertical, 16)
                     .background(.blue, in: RoundedRectangle(cornerRadius: 14))
             }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 40)
+            .padding(.horizontal, 24).padding(.bottom, 40)
         }
     }
 }

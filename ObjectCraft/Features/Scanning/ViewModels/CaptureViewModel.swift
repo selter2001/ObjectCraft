@@ -8,7 +8,9 @@ import SwiftUI
 import RealityKit
 import ARKit
 
-/// Manages ObjectCaptureSession lifecycle, state observation, and capture controls
+/// Manages ObjectCaptureSession lifecycle and state.
+/// ObjectCaptureView handles all AR visualization, bounding box tracking, and detection
+/// internally — we only manage session creation, state observation, and capture controls.
 @MainActor
 @Observable
 final class CaptureViewModel {
@@ -18,9 +20,7 @@ final class CaptureViewModel {
     #if !targetEnvironment(simulator)
     @ObservationIgnored
     var objectCaptureSession: ObjectCaptureSession? {
-        willSet {
-            detachListeners()
-        }
+        willSet { detachListeners() }
         didSet {
             guard objectCaptureSession != nil else { return }
             attachListeners()
@@ -30,12 +30,13 @@ final class CaptureViewModel {
 
     // MARK: - Published State
 
-    private(set) var captureState: CaptureState = .initializing
+    private(set) var captureState: CaptureState = .idle
     private(set) var isLiDARAvailable: Bool = false
     private(set) var lidarErrorMessage: String?
     private(set) var captureError: CaptureError?
     private(set) var numberOfImages: Int = 0
     private(set) var userCompletedScanPass: Bool = false
+    /// Observed by view to know when session is available (objectCaptureSession is @ObservationIgnored)
     private(set) var hasActiveSession: Bool = false
 
     // MARK: - Private Properties
@@ -48,8 +49,10 @@ final class CaptureViewModel {
 
     // MARK: - Nested Types
 
-    enum CaptureState {
+    enum CaptureState: Equatable {
+        case idle
         case initializing
+        case ready
         case detecting
         case capturing
         case finishing
@@ -59,8 +62,7 @@ final class CaptureViewModel {
 
     // MARK: - Public Methods
 
-    /// Called once from onAppear — checks LiDAR and immediately creates session.
-    /// Guarded against multiple calls (onAppear can fire more than once).
+    /// Called from onAppear — guarded against multiple calls
     func startUp() {
         guard !didStartUp else { return }
         didStartUp = true
@@ -73,7 +75,7 @@ final class CaptureViewModel {
         createSession()
     }
 
-    /// Start capture phase (user taps "Start Capture")
+    /// Start capture (user taps "Start Capture")
     func startCapturing() {
         #if !targetEnvironment(simulator)
         objectCaptureSession?.startCapturing()
@@ -82,7 +84,7 @@ final class CaptureViewModel {
         #endif
     }
 
-    /// Signal that user has flipped the object for a new scan pass
+    /// Flip object for new scan pass
     func beginNewScanPassAfterFlip() {
         #if !targetEnvironment(simulator)
         objectCaptureSession?.beginNewScanPassAfterFlip()
@@ -93,43 +95,38 @@ final class CaptureViewModel {
     /// Finish capture
     func finishCapture() {
         captureState = .finishing
-
         #if !targetEnvironment(simulator)
         objectCaptureSession?.finish()
         #else
         captureState = .completed
-        numberOfImages = 0
         #endif
     }
 
-    /// Cancel current capture, clean up files, and dismiss
+    /// Cancel and clean up files
     func cancelCapture() {
         #if !targetEnvironment(simulator)
         objectCaptureSession?.cancel()
         #endif
-
-        if let folder = captureFolder {
-            try? folder.cleanup()
-        }
-
-        tearDown()
+        if let folder = captureFolder { try? folder.cleanup() }
+        reset()
     }
 
-    /// Reset after completion (keeps captured files) and prepare for dismiss
+    /// Reset after completion (keeps files for reconstruction)
     func resetSession() {
         #if !targetEnvironment(simulator)
         objectCaptureSession = nil
         #endif
         stopImageCountPolling()
         hasActiveSession = false
-        captureState = .initializing
+        captureState = .idle
         captureError = nil
         numberOfImages = 0
         userCompletedScanPass = false
         captureFolder = nil
+        didStartUp = false
     }
 
-    /// Retry after failure — clean up old session and create fresh one
+    /// Retry after failure
     func retry() {
         #if !targetEnvironment(simulator)
         if objectCaptureSession != nil {
@@ -137,16 +134,13 @@ final class CaptureViewModel {
             objectCaptureSession = nil
         }
         #endif
-        if let oldFolder = captureFolder {
-            try? oldFolder.cleanup()
-        }
+        if let oldFolder = captureFolder { try? oldFolder.cleanup() }
         captureFolder = nil
         captureError = nil
         hasActiveSession = false
         numberOfImages = 0
         userCompletedScanPass = false
-        captureState = .initializing
-
+        captureState = .idle
         createSession()
     }
 
@@ -159,17 +153,16 @@ final class CaptureViewModel {
 
             #if !targetEnvironment(simulator)
             let session = ObjectCaptureSession()
-
             var configuration = ObjectCaptureSession.Configuration()
             configuration.checkpointDirectory = folder.snapshotsURL
 
-            // CRITICAL: attach listener BEFORE start() so we don't miss
-            // the .ready state transition. Setting objectCaptureSession
-            // triggers didSet → attachListeners().
+            // Attach listener BEFORE start so we catch all state transitions
             objectCaptureSession = session
+            hasActiveSession = true
             session.start(imagesDirectory: folder.imagesURL, configuration: configuration)
             #else
             captureState = .detecting
+            hasActiveSession = true
             #endif
 
         } catch {
@@ -178,13 +171,13 @@ final class CaptureViewModel {
         }
     }
 
-    private func tearDown() {
+    private func reset() {
         #if !targetEnvironment(simulator)
         objectCaptureSession = nil
         #endif
         stopImageCountPolling()
         hasActiveSession = false
-        captureState = .initializing
+        captureState = .idle
         captureError = nil
         numberOfImages = 0
         userCompletedScanPass = false
@@ -197,18 +190,8 @@ final class CaptureViewModel {
 
         stateTask = Task { @MainActor in
             for await state in session.stateUpdates {
-                handleStateUpdate(state)
+                self.handleStateUpdate(state)
             }
-        }
-
-        // Fallback: if the session already advanced past .initializing before
-        // the async for-await loop started, handle the current state directly.
-        // This prevents getting stuck on the loading spinner forever.
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(500))
-            guard captureState == .initializing else { return }
-            // Session progressed but we missed the update — handle current state
-            handleStateUpdate(session.state)
         }
         #endif
     }
@@ -244,18 +227,11 @@ final class CaptureViewModel {
     private func handleStateUpdate(_ newState: ObjectCaptureSession.CaptureState) {
         switch newState {
         case .initializing:
-            stopImageCountPolling()
             captureState = .initializing
 
         case .ready:
-            // Handles both initial startup and "Start Over" from ObjectCaptureView.
-            stopImageCountPolling()
-            numberOfImages = 0
-            userCompletedScanPass = false
-            // Session is ready — safe to mount ObjectCaptureView now
-            hasActiveSession = true
-            captureState = .detecting
-            _ = objectCaptureSession?.startDetecting()
+            // ObjectCaptureView handles detection automatically — do NOT call startDetecting()
+            captureState = .ready
 
         case .detecting:
             captureState = .detecting
@@ -269,6 +245,7 @@ final class CaptureViewModel {
             captureState = .finishing
 
         case .completed:
+            stopImageCountPolling()
             captureState = .completed
             if let folder = captureFolder {
                 numberOfImages = folder.getCapturedImageCount()
