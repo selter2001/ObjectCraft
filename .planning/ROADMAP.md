@@ -30,10 +30,11 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. MVVM folder structure exists (Features/, Core/, Views/, ViewModels/)
   4. Repository has bilingual README (English/Polish) with setup instructions
   5. MIT LICENSE file and proper .gitignore present
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] TBD
+- [ ] 01-01-PLAN.md — Xcode project with MVVM structure and camera permission flow
+- [ ] 01-02-PLAN.md — Bilingual README, MIT LICENSE, and .gitignore
 
 ### Phase 2: Guided Capture
 **Goal**: Users can capture objects using LiDAR-guided workflow with real-time feedback on coverage, lighting, and session state
@@ -100,7 +101,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Project Setup & Infrastructure | 0/TBD | Not started | - |
+| 1. Project Setup & Infrastructure | 0/2 | Planning complete | - |
 | 2. Guided Capture | 0/TBD | Not started | - |
 | 3. Model Reconstruction | 0/TBD | Not started | - |
 | 4. Gallery & Preview | 0/TBD | Not started | - |
