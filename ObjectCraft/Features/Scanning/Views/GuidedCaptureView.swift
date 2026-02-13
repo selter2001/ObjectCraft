@@ -41,6 +41,8 @@ struct GuidedCaptureView: View {
         #if !targetEnvironment(simulator)
         if viewModel.hasActiveSession, let session = viewModel.objectCaptureSession {
             ZStack {
+                // ObjectCaptureView provides camera preview, bounding box,
+                // coverage dots, and its own coaching UI ("Move iPhone", etc.)
                 ObjectCaptureView(session: session)
                     .ignoresSafeArea()
 
@@ -49,27 +51,9 @@ struct GuidedCaptureView: View {
                     Spacer()
                     captureControls
                 }
-
-                // Loading overlay while session initializes (camera warming up)
-                if viewModel.captureState == .initializing {
-                    Color.black
-                        .ignoresSafeArea()
-                        .overlay {
-                            VStack(spacing: 16) {
-                                ProgressView()
-                                    .controlSize(.large)
-                                    .tint(.white)
-                                Text("Starting camera...")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.white.opacity(0.8))
-                            }
-                        }
-                        .transition(.opacity)
-                }
             }
-            .animation(.easeOut(duration: 0.3), value: viewModel.captureState)
         } else {
-            // Session not yet created — show loading
+            // Brief loading while session is being created
             loadingView
         }
         #else

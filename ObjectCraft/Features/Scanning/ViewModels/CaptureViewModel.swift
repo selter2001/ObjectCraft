@@ -43,6 +43,7 @@ final class CaptureViewModel {
     private var captureFolder: CaptureFolderManager?
     private var stateTask: Task<Void, Never>?
     private var imageCountTask: Task<Void, Never>?
+    private var didStartUp = false
     private let lidarService = LiDARDetectionService()
 
     // MARK: - Nested Types
@@ -58,8 +59,12 @@ final class CaptureViewModel {
 
     // MARK: - Public Methods
 
-    /// Called once from onAppear — checks LiDAR and immediately creates session
+    /// Called once from onAppear — checks LiDAR and immediately creates session.
+    /// Guarded against multiple calls (onAppear can fire more than once).
     func startUp() {
+        guard !didStartUp else { return }
+        didStartUp = true
+
         lidarService.checkCapability()
         isLiDARAvailable = lidarService.isLiDARAvailable
         lidarErrorMessage = lidarService.errorMessage
@@ -234,11 +239,12 @@ final class CaptureViewModel {
 
         case .ready:
             // Handles both initial startup and "Start Over" from ObjectCaptureView.
-            // Stop polling in case we came back from .capturing via Start Over.
             stopImageCountPolling()
             numberOfImages = 0
             userCompletedScanPass = false
-            // Auto-start detection — bounding box tracks object automatically
+            // Transition to detecting immediately so UI shows controls.
+            // ObjectCaptureView shows its own coaching UI during detection.
+            captureState = .detecting
             _ = objectCaptureSession?.startDetecting()
 
         case .detecting:
