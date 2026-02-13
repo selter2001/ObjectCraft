@@ -163,10 +163,11 @@ final class CaptureViewModel {
             var configuration = ObjectCaptureSession.Configuration()
             configuration.checkpointDirectory = folder.snapshotsURL
 
-            session.start(imagesDirectory: folder.imagesURL, configuration: configuration)
+            // CRITICAL: attach listener BEFORE start() so we don't miss
+            // the .ready state transition. Setting objectCaptureSession
+            // triggers didSet → attachListeners().
             objectCaptureSession = session
-            // Don't set hasActiveSession here — wait until session reaches .ready
-            // to avoid mounting ObjectCaptureView during heavy .initializing phase
+            session.start(imagesDirectory: folder.imagesURL, configuration: configuration)
             #else
             captureState = .detecting
             #endif
@@ -198,6 +199,16 @@ final class CaptureViewModel {
             for await state in session.stateUpdates {
                 handleStateUpdate(state)
             }
+        }
+
+        // Fallback: if the session already advanced past .initializing before
+        // the async for-await loop started, handle the current state directly.
+        // This prevents getting stuck on the loading spinner forever.
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard captureState == .initializing else { return }
+            // Session progressed but we missed the update — handle current state
+            handleStateUpdate(session.state)
         }
         #endif
     }
