@@ -9,7 +9,7 @@ import RealityKit
 import ARKit
 
 /// Manages ObjectCaptureSession lifecycle and state.
-/// ObjectCaptureView handles AR visualization, bounding box, and detection internally.
+/// Object Mode flow: .ready → startDetecting() → .detecting → startCapturing() → .capturing
 @MainActor
 @Observable
 final class CaptureViewModel {
@@ -36,6 +36,7 @@ final class CaptureViewModel {
     private var captureFolder: CaptureFolderManager?
     private var pollingTask: Task<Void, Never>?
     private var didStartUp = false
+    private var didCallStartDetecting = false
     private let lidarService = LiDARDetectionService()
 
     // MARK: - Nested Types
@@ -57,9 +58,11 @@ final class CaptureViewModel {
         guard !didStartUp else { return }
         didStartUp = true
 
+        print("[OC] startUp called")
         lidarService.checkCapability()
         isLiDARAvailable = lidarService.isLiDARAvailable
         lidarErrorMessage = lidarService.errorMessage
+        print("[OC] LiDAR available: \(isLiDARAvailable)")
 
         guard isLiDARAvailable else { return }
         createSession()
@@ -67,7 +70,12 @@ final class CaptureViewModel {
 
     func startCapturing() {
         #if !targetEnvironment(simulator)
-        objectCaptureSession?.startCapturing()
+        guard let session = objectCaptureSession else {
+            print("[OC] startCapturing: no session")
+            return
+        }
+        print("[OC] startCapturing called, session.state = \(session.state)")
+        session.startCapturing()
         #else
         captureState = .capturing
         #endif
@@ -90,6 +98,7 @@ final class CaptureViewModel {
     }
 
     func cancelCapture() {
+        print("[OC] cancelCapture")
         stopPolling()
         #if !targetEnvironment(simulator)
         objectCaptureSession?.cancel()
@@ -102,9 +111,11 @@ final class CaptureViewModel {
         numberOfImages = 0
         userCompletedScanPass = false
         captureFolder = nil
+        didCallStartDetecting = false
     }
 
     func resetSession() {
+        print("[OC] resetSession")
         stopPolling()
         #if !targetEnvironment(simulator)
         objectCaptureSession = nil
@@ -116,9 +127,11 @@ final class CaptureViewModel {
         userCompletedScanPass = false
         captureFolder = nil
         didStartUp = false
+        didCallStartDetecting = false
     }
 
     func retry() {
+        print("[OC] retry")
         stopPolling()
         #if !targetEnvironment(simulator)
         objectCaptureSession?.cancel()
@@ -130,6 +143,7 @@ final class CaptureViewModel {
         hasActiveSession = false
         numberOfImages = 0
         userCompletedScanPass = false
+        didCallStartDetecting = false
         captureState = .idle
         createSession()
     }
@@ -137,6 +151,7 @@ final class CaptureViewModel {
     // MARK: - Private Methods
 
     private func createSession() {
+        print("[OC] createSession")
         do {
             let folder = try CaptureFolderManager()
             captureFolder = folder
@@ -145,13 +160,15 @@ final class CaptureViewModel {
             let session = ObjectCaptureSession()
             var configuration = ObjectCaptureSession.Configuration()
             configuration.checkpointDirectory = folder.snapshotsURL
+            configuration.isOverCaptureEnabled = true
 
             objectCaptureSession = session
             hasActiveSession = true
+            didCallStartDetecting = false
+            print("[OC] calling session.start(), state: \(session.state)")
             session.start(imagesDirectory: folder.imagesURL, configuration: configuration)
+            print("[OC] session.start() returned, state: \(session.state)")
 
-            // Poll session.state every 500ms — reliable, no race conditions.
-            // stateUpdates async stream misses events when Task starts after state transitions.
             startPolling()
             #else
             captureState = .detecting
@@ -159,6 +176,7 @@ final class CaptureViewModel {
             #endif
 
         } catch {
+            print("[OC] createSession ERROR: \(error)")
             captureError = error as? CaptureError ?? .directoryCreationFailed
             captureState = .failed
         }
@@ -170,7 +188,7 @@ final class CaptureViewModel {
             while !Task.isCancelled {
                 guard let self else { return }
                 self.pollSessionState()
-                try? await Task.sleep(for: .milliseconds(500))
+                try? await Task.sleep(for: .milliseconds(250))
             }
         }
     }
@@ -185,6 +203,7 @@ final class CaptureViewModel {
         guard let session = objectCaptureSession else { return }
 
         let sessionState = session.state
+        let oldState = captureState
 
         switch sessionState {
         case .initializing:
@@ -192,6 +211,13 @@ final class CaptureViewModel {
 
         case .ready:
             captureState = .ready
+            // Object Mode: call startDetecting() once to show bounding box
+            if !didCallStartDetecting {
+                didCallStartDetecting = true
+                print("[OC] calling startDetecting()")
+                let result = session.startDetecting()
+                print("[OC] startDetecting() returned \(result), state: \(session.state)")
+            }
 
         case .detecting:
             captureState = .detecting
@@ -220,6 +246,10 @@ final class CaptureViewModel {
 
         @unknown default:
             break
+        }
+
+        if oldState != captureState {
+            print("[OC] state: \(oldState) -> \(captureState)")
         }
     }
     #endif

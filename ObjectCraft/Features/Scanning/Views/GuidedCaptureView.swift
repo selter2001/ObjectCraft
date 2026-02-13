@@ -32,6 +32,9 @@ struct GuidedCaptureView: View {
         .onAppear {
             viewModel.startUp()
         }
+        .onDisappear {
+            viewModel.cancelCapture()
+        }
     }
 
     // MARK: - Capture View
@@ -40,8 +43,6 @@ struct GuidedCaptureView: View {
     private var captureView: some View {
         #if !targetEnvironment(simulator)
         if viewModel.hasActiveSession, let session = viewModel.objectCaptureSession {
-            // Mount ObjectCaptureView immediately — it handles its own initialization,
-            // camera startup, coaching UI ("Move iPhone"), and bounding box tracking.
             ZStack {
                 ObjectCaptureView(session: session)
                     .ignoresSafeArea()
@@ -84,9 +85,8 @@ struct GuidedCaptureView: View {
     @ViewBuilder
     private var captureControls: some View {
         switch viewModel.captureState {
-        case .ready, .detecting:
-            // "Start Capture" shown in both .ready and .detecting —
-            // ObjectCaptureView shows bounding box, user taps when ready
+        case .detecting:
+            // "Start Capture" — only when object is detected and bounding box is tracking
             Button {
                 viewModel.startCapturing()
             } label: {
