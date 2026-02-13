@@ -16,7 +16,6 @@ final class CaptureViewModel {
     // MARK: - Session Management
 
     #if !targetEnvironment(simulator)
-    /// Active capture session. willSet/didSet pattern prevents memory leaks by managing listener lifecycle
     @ObservationIgnored
     var objectCaptureSession: ObjectCaptureSession? {
         willSet {
@@ -31,15 +30,12 @@ final class CaptureViewModel {
 
     // MARK: - Published State
 
-    private(set) var captureState: CaptureState = .idle
+    private(set) var captureState: CaptureState = .initializing
     private(set) var isLiDARAvailable: Bool = false
     private(set) var lidarErrorMessage: String?
     private(set) var captureError: CaptureError?
     private(set) var numberOfImages: Int = 0
     private(set) var userCompletedScanPass: Bool = false
-
-    /// Tracked separately because objectCaptureSession is @ObservationIgnored.
-    /// SwiftUI views observe this to know when a session becomes available.
     private(set) var hasActiveSession: Bool = false
 
     // MARK: - Private Properties
@@ -51,10 +47,8 @@ final class CaptureViewModel {
 
     // MARK: - Nested Types
 
-    /// UI-friendly capture state enum wrapping ObjectCaptureSession states
     enum CaptureState {
-        case idle
-        case ready
+        case initializing
         case detecting
         case capturing
         case finishing
@@ -64,21 +58,78 @@ final class CaptureViewModel {
 
     // MARK: - Public Methods
 
-    /// Check device LiDAR capability
-    func checkLiDARSupport() {
+    /// Called once from onAppear — checks LiDAR and immediately creates session
+    func startUp() {
         lidarService.checkCapability()
         isLiDARAvailable = lidarService.isLiDARAvailable
         lidarErrorMessage = lidarService.errorMessage
+
+        guard isLiDARAvailable else { return }
+        createSession()
     }
 
-    /// Create and start a new capture session
-    func createSession() {
-        // Clean up any previous session before starting a new one
+    /// Start capture phase (user taps "Start Capture")
+    func startCapturing() {
+        #if !targetEnvironment(simulator)
+        objectCaptureSession?.startCapturing()
+        #else
+        captureState = .capturing
+        #endif
+    }
+
+    /// Signal that user has flipped the object for a new scan pass
+    func beginNewScanPassAfterFlip() {
+        #if !targetEnvironment(simulator)
+        objectCaptureSession?.beginNewScanPassAfterFlip()
+        userCompletedScanPass = false
+        #endif
+    }
+
+    /// Finish capture
+    func finishCapture() {
+        captureState = .finishing
+
+        #if !targetEnvironment(simulator)
+        objectCaptureSession?.finish()
+        #else
+        captureState = .completed
+        numberOfImages = 0
+        #endif
+    }
+
+    /// Cancel current capture, clean up files, and dismiss
+    func cancelCapture() {
+        #if !targetEnvironment(simulator)
+        objectCaptureSession?.cancel()
+        #endif
+
+        if let folder = captureFolder {
+            try? folder.cleanup()
+        }
+
+        tearDown()
+    }
+
+    /// Reset after completion (keeps captured files) and prepare for dismiss
+    func resetSession() {
+        #if !targetEnvironment(simulator)
+        objectCaptureSession = nil
+        #endif
+        stopImageCountPolling()
+        hasActiveSession = false
+        captureState = .initializing
+        captureError = nil
+        numberOfImages = 0
+        userCompletedScanPass = false
+        captureFolder = nil
+    }
+
+    /// Retry after failure — clean up old session and create fresh one
+    func retry() {
         #if !targetEnvironment(simulator)
         if objectCaptureSession != nil {
             objectCaptureSession?.cancel()
             objectCaptureSession = nil
-            hasActiveSession = false
         }
         #endif
         if let oldFolder = captureFolder {
@@ -86,9 +137,17 @@ final class CaptureViewModel {
         }
         captureFolder = nil
         captureError = nil
+        hasActiveSession = false
         numberOfImages = 0
         userCompletedScanPass = false
+        captureState = .initializing
 
+        createSession()
+    }
+
+    // MARK: - Private Methods
+
+    private func createSession() {
         do {
             let folder = try CaptureFolderManager()
             captureFolder = folder
@@ -101,12 +160,11 @@ final class CaptureViewModel {
 
             session.start(imagesDirectory: folder.imagesURL, configuration: configuration)
             objectCaptureSession = session
-            // Force view update — objectCaptureSession is @ObservationIgnored
-            // so we must set observed properties to trigger re-render
             hasActiveSession = true
-            captureState = .ready
+            // State will move to .detecting via stateUpdates listener
+            // (.initializing → .ready → auto startDetecting → .detecting)
             #else
-            captureState = .ready
+            captureState = .detecting
             #endif
 
         } catch {
@@ -115,80 +173,18 @@ final class CaptureViewModel {
         }
     }
 
-    /// Start detecting objects (transitions from .ready to .detecting)
-    func startDetecting() {
-        #if !targetEnvironment(simulator)
-        _ = objectCaptureSession?.startDetecting()
-        #else
-        captureState = .detecting
-        #endif
-    }
-
-    /// Start capture phase (transitions from .detecting to .capturing)
-    func startCapturing() {
-        #if !targetEnvironment(simulator)
-        objectCaptureSession?.startCapturing()
-        #else
-        captureState = .capturing
-        #endif
-    }
-
-    /// Signal that user has flipped the object and is starting a new scan pass
-    func beginNewScanPassAfterFlip() {
-        #if !targetEnvironment(simulator)
-        objectCaptureSession?.beginNewScanPassAfterFlip()
-        userCompletedScanPass = false
-        #endif
-    }
-
-    /// Finish capture and complete session
-    func finishCapture() {
-        captureState = .finishing
-
-        #if !targetEnvironment(simulator)
-        objectCaptureSession?.finish()
-        // State will transition to .completed or .failed via stateUpdates listener
-        #else
-        captureState = .completed
-        numberOfImages = 0
-        #endif
-    }
-
-    /// Cancel current capture and clean up
-    func cancelCapture() {
-        #if !targetEnvironment(simulator)
-        objectCaptureSession?.cancel()
-        #endif
-
-        if let folder = captureFolder {
-            try? folder.cleanup()
-        }
-
-        reset()
-    }
-
-    /// Reset UI state after completion (keeps captured files for reconstruction)
-    func resetSession() {
+    private func tearDown() {
         #if !targetEnvironment(simulator)
         objectCaptureSession = nil
         #endif
         stopImageCountPolling()
         hasActiveSession = false
-        captureState = .idle
+        captureState = .initializing
         captureError = nil
         numberOfImages = 0
         userCompletedScanPass = false
         captureFolder = nil
     }
-
-    /// Resume capture if needed after app interruption
-    func resumeIfNeeded() {
-        #if !targetEnvironment(simulator)
-        guard objectCaptureSession != nil else { return }
-        #endif
-    }
-
-    // MARK: - Private Methods
 
     private func attachListeners() {
         #if !targetEnvironment(simulator)
@@ -233,12 +229,16 @@ final class CaptureViewModel {
     private func handleStateUpdate(_ newState: ObjectCaptureSession.CaptureState) {
         switch newState {
         case .initializing:
-            captureState = .idle
+            stopImageCountPolling()
+            captureState = .initializing
 
         case .ready:
-            captureState = .ready
-            // Auto-start detection so ObjectCaptureView shows active bounding box.
-            // If startDetecting() fails, user can trigger it via the UI button.
+            // Handles both initial startup and "Start Over" from ObjectCaptureView.
+            // Stop polling in case we came back from .capturing via Start Over.
+            stopImageCountPolling()
+            numberOfImages = 0
+            userCompletedScanPass = false
+            // Auto-start detection — bounding box tracks object automatically
             _ = objectCaptureSession?.startDetecting()
 
         case .detecting:
@@ -259,6 +259,7 @@ final class CaptureViewModel {
             }
 
         case .failed(let error):
+            stopImageCountPolling()
             captureError = .sessionFailed(error.localizedDescription)
             captureState = .failed
 
@@ -267,17 +268,4 @@ final class CaptureViewModel {
         }
     }
     #endif
-
-    private func reset() {
-        #if !targetEnvironment(simulator)
-        objectCaptureSession = nil
-        #endif
-        stopImageCountPolling()
-        hasActiveSession = false
-        captureState = .idle
-        captureError = nil
-        numberOfImages = 0
-        userCompletedScanPass = false
-        captureFolder = nil
-    }
 }

@@ -6,11 +6,11 @@
 import SwiftUI
 import RealityKit
 
-/// Guided capture interface — ObjectCaptureView provides camera preview, bounding box,
-/// and coverage visualization. We provide session control buttons and state screens.
+/// Guided capture interface — session starts immediately on appear.
+/// ObjectCaptureView provides camera preview and bounding box auto-tracking.
+/// User only needs to tap "Start Capture" when ready.
 struct GuidedCaptureView: View {
     @State private var viewModel = CaptureViewModel()
-    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -30,12 +30,7 @@ struct GuidedCaptureView: View {
         }
         .navigationBarHidden(true)
         .onAppear {
-            viewModel.checkLiDARSupport()
-        }
-        .onChange(of: scenePhase) { _, newPhase in
-            if newPhase == .active {
-                viewModel.resumeIfNeeded()
-            }
+            viewModel.startUp()
         }
     }
 
@@ -49,36 +44,56 @@ struct GuidedCaptureView: View {
                 ObjectCaptureView(session: session)
                     .ignoresSafeArea()
 
-                // Control buttons overlay — positioned to not block bounding box interaction
                 VStack {
-                    // Top bar: cancel button
-                    HStack {
-                        Button {
-                            viewModel.cancelCapture()
-                            dismiss()
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .font(.title)
-                                .symbolRenderingMode(.palette)
-                                .foregroundStyle(.white, .black.opacity(0.5))
-                        }
-                        Spacer()
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 8)
-
+                    topBar
                     Spacer()
-
-                    // Bottom bar: state-dependent controls
                     captureControls
                 }
+
+                // Loading overlay while session initializes (camera warming up)
+                if viewModel.captureState == .initializing {
+                    Color.black
+                        .ignoresSafeArea()
+                        .overlay {
+                            VStack(spacing: 16) {
+                                ProgressView()
+                                    .controlSize(.large)
+                                    .tint(.white)
+                                Text("Starting camera...")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.white.opacity(0.8))
+                            }
+                        }
+                        .transition(.opacity)
+                }
             }
+            .animation(.easeOut(duration: 0.3), value: viewModel.captureState)
         } else {
-            startScanView
+            // Session not yet created — show loading
+            loadingView
         }
         #else
         simulatorPlaceholderView
         #endif
+    }
+
+    // MARK: - Top Bar
+
+    private var topBar: some View {
+        HStack {
+            Button {
+                viewModel.cancelCapture()
+                dismiss()
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.title)
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(.white, .black.opacity(0.5))
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
     }
 
     // MARK: - Capture Controls
@@ -86,20 +101,6 @@ struct GuidedCaptureView: View {
     @ViewBuilder
     private var captureControls: some View {
         switch viewModel.captureState {
-        case .ready:
-            Button {
-                viewModel.startDetecting()
-            } label: {
-                Text("Start Detection")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 16)
-                    .background(.blue, in: RoundedRectangle(cornerRadius: 14))
-            }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 40)
-
         case .detecting:
             Button {
                 viewModel.startCapturing()
@@ -116,7 +117,6 @@ struct GuidedCaptureView: View {
 
         case .capturing:
             VStack(spacing: 12) {
-                // Photo count badge
                 HStack(spacing: 6) {
                     Image(systemName: "photo.fill")
                         .foregroundStyle(.white)
@@ -128,7 +128,6 @@ struct GuidedCaptureView: View {
                 .padding(.horizontal, 16)
                 .background(.black.opacity(0.5), in: Capsule())
 
-                // Scan pass complete indicator
                 if viewModel.userCompletedScanPass {
                     HStack(spacing: 6) {
                         Image(systemName: "checkmark.circle.fill")
@@ -143,7 +142,6 @@ struct GuidedCaptureView: View {
                 }
 
                 HStack(spacing: 12) {
-                    // Flip button (when scan pass completed)
                     if viewModel.userCompletedScanPass {
                         Button {
                             viewModel.beginNewScanPassAfterFlip()
@@ -157,7 +155,6 @@ struct GuidedCaptureView: View {
                         }
                     }
 
-                    // Finish button
                     Button {
                         viewModel.finishCapture()
                     } label: {
@@ -190,55 +187,25 @@ struct GuidedCaptureView: View {
         }
     }
 
-    // MARK: - Start Scan View
+    // MARK: - Loading View
 
-    private var startScanView: some View {
-        VStack(spacing: 24) {
-            // Top bar matches capture view
-            HStack {
-                Button {
-                    dismiss()
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.title)
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(.secondary, .quaternary)
+    private var loadingView: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+
+            VStack {
+                topBarDismiss
+                Spacer()
+                VStack(spacing: 16) {
+                    ProgressView()
+                        .controlSize(.large)
+                        .tint(.white)
+                    Text("Preparing scanner...")
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.8))
                 }
                 Spacer()
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 8)
-
-            Spacer()
-
-            Image(systemName: "viewfinder.circle.fill")
-                .font(.system(size: 64))
-                .foregroundStyle(.blue)
-
-            VStack(spacing: 8) {
-                Text("Ready to Scan")
-                    .font(.title2)
-                    .fontWeight(.semibold)
-
-                Text("Position your object and start scanning")
-                    .font(.body)
-                    .foregroundStyle(.secondary)
-            }
-
-            Spacer()
-
-            Button {
-                viewModel.createSession()
-            } label: {
-                Text("Start New Scan")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 16)
-                    .background(.blue, in: RoundedRectangle(cornerRadius: 14))
-            }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 40)
         }
     }
 
@@ -308,7 +275,7 @@ struct GuidedCaptureView: View {
 
             VStack(spacing: 12) {
                 Button {
-                    viewModel.createSession()
+                    viewModel.retry()
                 } label: {
                     Text("Try Again")
                         .font(.headline)
@@ -370,6 +337,24 @@ struct GuidedCaptureView: View {
             .padding(.horizontal, 24)
             .padding(.bottom, 40)
         }
+    }
+
+    // MARK: - Helpers
+
+    private var topBarDismiss: some View {
+        HStack {
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.title)
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(.white, .white.opacity(0.3))
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
     }
 
     // MARK: - Simulator Placeholder
