@@ -2,8 +2,6 @@
 //  CaptureViewModel.swift
 //  ObjectCraft
 //
-//  Created by Claude Code on 2026-02-13.
-//
 
 import Foundation
 import SwiftUI
@@ -70,13 +68,13 @@ final class CaptureViewModel {
 
     /// Create and start a new capture session
     func createSession() async {
+        captureError = nil
+
         do {
-            // Create capture directories
             let folder = try CaptureFolderManager()
             captureFolder = folder
 
             #if !targetEnvironment(simulator)
-            // Create ObjectCaptureSession with configuration
             let session = ObjectCaptureSession()
 
             var configuration = ObjectCaptureSession.Configuration()
@@ -84,15 +82,12 @@ final class CaptureViewModel {
 
             do {
                 try session.start(imagesDirectory: folder.imagesURL, configuration: configuration)
-
-                // Assign to property (triggers didSet -> attachListeners)
                 objectCaptureSession = session
             } catch {
                 captureError = .sessionFailed(error.localizedDescription)
                 captureState = .failed
             }
             #else
-            // Simulator stub: set ready state without actual session
             captureState = .ready
             #endif
 
@@ -100,24 +95,6 @@ final class CaptureViewModel {
             captureError = error as? CaptureError ?? .directoryCreationFailed
             captureState = .failed
         }
-    }
-
-    /// Start object detection phase (transitions from .ready to .detecting)
-    func startDetecting() {
-        #if !targetEnvironment(simulator)
-        objectCaptureSession?.startDetecting()
-        #else
-        captureState = .detecting
-        #endif
-    }
-
-    /// Start capture phase (transitions from .detecting to .capturing)
-    func startCapturing() {
-        #if !targetEnvironment(simulator)
-        objectCaptureSession?.startCapturing()
-        #else
-        captureState = .capturing
-        #endif
     }
 
     /// Finish capture and complete session
@@ -128,8 +105,6 @@ final class CaptureViewModel {
         do {
             try await objectCaptureSession?.finish()
             captureState = .completed
-
-            // Store final image count
             if let folder = captureFolder {
                 numberOfImages = folder.getCapturedImageCount()
             }
@@ -138,17 +113,8 @@ final class CaptureViewModel {
             captureState = .failed
         }
         #else
-        // Simulator stub
         captureState = .completed
         numberOfImages = 0
-        #endif
-    }
-
-    /// Signal that user has flipped the object and is starting a new scan pass
-    func beginNewScanPassAfterFlip() {
-        #if !targetEnvironment(simulator)
-        objectCaptureSession?.beginNewScanPassAfterFlip()
-        userCompletedScanPass = false
         #endif
     }
 
@@ -158,7 +124,6 @@ final class CaptureViewModel {
         objectCaptureSession?.cancel()
         #endif
 
-        // Clean up folder
         if let folder = captureFolder {
             try? folder.cleanup()
         }
@@ -168,17 +133,13 @@ final class CaptureViewModel {
 
     /// Resume capture if needed after app interruption
     func resumeIfNeeded() {
-        // ObjectCaptureSession automatically preserves state across app lifecycle transitions
-        // Only verify session exists and is in capturing state
         #if !targetEnvironment(simulator)
         guard objectCaptureSession != nil else { return }
-        // Session auto-resumes, no explicit call needed
         #endif
     }
 
     // MARK: - Private Methods
 
-    /// Attach state update listener to active session
     private func attachListeners() {
         #if !targetEnvironment(simulator)
         guard let session = objectCaptureSession else { return }
@@ -191,14 +152,12 @@ final class CaptureViewModel {
         #endif
     }
 
-    /// Detach state update listener
     private func detachListeners() {
         stateTask?.cancel()
         stateTask = nil
     }
 
     #if !targetEnvironment(simulator)
-    /// Handle ObjectCaptureSession state changes
     private func handleStateUpdate(_ newState: ObjectCaptureSession.CaptureState) {
         switch newState {
         case .initializing:
@@ -206,19 +165,17 @@ final class CaptureViewModel {
 
         case .ready:
             captureState = .ready
+            // Auto-start detection so ObjectCaptureView shows active bounding box
+            objectCaptureSession?.startDetecting()
 
         case .detecting:
             captureState = .detecting
 
         case .capturing:
             captureState = .capturing
-
-            // Update image count
             if let folder = captureFolder {
                 numberOfImages = folder.getCapturedImageCount()
             }
-
-            // Track scan pass completion
             if let session = objectCaptureSession {
                 userCompletedScanPass = session.userCompletedScanPass
             }
@@ -228,8 +185,6 @@ final class CaptureViewModel {
 
         case .completed:
             captureState = .completed
-
-            // Store final image count
             if let folder = captureFolder {
                 numberOfImages = folder.getCapturedImageCount()
             }
@@ -244,9 +199,7 @@ final class CaptureViewModel {
     }
     #endif
 
-    /// Reset view model to initial state
     private func reset() {
-        // Setting to nil triggers willSet (detach listeners)
         #if !targetEnvironment(simulator)
         objectCaptureSession = nil
         #endif
