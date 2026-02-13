@@ -46,6 +46,7 @@ final class CaptureViewModel {
 
     private var captureFolder: CaptureFolderManager?
     private var stateTask: Task<Void, Never>?
+    private var imageCountTask: Task<Void, Never>?
     private let lidarService = LiDARDetectionService()
 
     // MARK: - Nested Types
@@ -166,6 +167,20 @@ final class CaptureViewModel {
         reset()
     }
 
+    /// Reset UI state after completion (keeps captured files for reconstruction)
+    func resetSession() {
+        #if !targetEnvironment(simulator)
+        objectCaptureSession = nil
+        #endif
+        stopImageCountPolling()
+        hasActiveSession = false
+        captureState = .idle
+        captureError = nil
+        numberOfImages = 0
+        userCompletedScanPass = false
+        captureFolder = nil
+    }
+
     /// Resume capture if needed after app interruption
     func resumeIfNeeded() {
         #if !targetEnvironment(simulator)
@@ -192,6 +207,28 @@ final class CaptureViewModel {
         stateTask = nil
     }
 
+    private func startImageCountPolling() {
+        imageCountTask?.cancel()
+        imageCountTask = Task { @MainActor in
+            while !Task.isCancelled {
+                if let folder = captureFolder {
+                    numberOfImages = folder.getCapturedImageCount()
+                }
+                #if !targetEnvironment(simulator)
+                if let session = objectCaptureSession {
+                    userCompletedScanPass = session.userCompletedScanPass
+                }
+                #endif
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+
+    private func stopImageCountPolling() {
+        imageCountTask?.cancel()
+        imageCountTask = nil
+    }
+
     #if !targetEnvironment(simulator)
     private func handleStateUpdate(_ newState: ObjectCaptureSession.CaptureState) {
         switch newState {
@@ -209,14 +246,10 @@ final class CaptureViewModel {
 
         case .capturing:
             captureState = .capturing
-            if let folder = captureFolder {
-                numberOfImages = folder.getCapturedImageCount()
-            }
-            if let session = objectCaptureSession {
-                userCompletedScanPass = session.userCompletedScanPass
-            }
+            startImageCountPolling()
 
         case .finishing:
+            stopImageCountPolling()
             captureState = .finishing
 
         case .completed:
@@ -239,6 +272,7 @@ final class CaptureViewModel {
         #if !targetEnvironment(simulator)
         objectCaptureSession = nil
         #endif
+        stopImageCountPolling()
         hasActiveSession = false
         captureState = .idle
         captureError = nil

@@ -116,7 +116,7 @@ struct GuidedCaptureView: View {
 
         case .capturing:
             VStack(spacing: 12) {
-                // Photo count
+                // Photo count badge
                 HStack(spacing: 6) {
                     Image(systemName: "photo.fill")
                         .foregroundStyle(.white)
@@ -128,13 +128,27 @@ struct GuidedCaptureView: View {
                 .padding(.horizontal, 16)
                 .background(.black.opacity(0.5), in: Capsule())
 
+                // Scan pass complete indicator
+                if viewModel.userCompletedScanPass {
+                    HStack(spacing: 6) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
+                        Text("Scan pass complete")
+                            .foregroundStyle(.white)
+                            .font(.subheadline.weight(.medium))
+                    }
+                    .padding(.vertical, 8)
+                    .padding(.horizontal, 16)
+                    .background(.black.opacity(0.5), in: Capsule())
+                }
+
                 HStack(spacing: 12) {
                     // Flip button (when scan pass completed)
                     if viewModel.userCompletedScanPass {
                         Button {
                             viewModel.beginNewScanPassAfterFlip()
                         } label: {
-                            Label("Flip", systemImage: "arrow.triangle.2.circlepath")
+                            Label("Flip Object", systemImage: "arrow.triangle.2.circlepath")
                                 .font(.subheadline.weight(.medium))
                                 .foregroundStyle(.white)
                                 .padding(.vertical, 12)
@@ -251,6 +265,7 @@ struct GuidedCaptureView: View {
             Spacer()
 
             Button {
+                viewModel.resetSession()
                 dismiss()
             } label: {
                 Text("Done")
