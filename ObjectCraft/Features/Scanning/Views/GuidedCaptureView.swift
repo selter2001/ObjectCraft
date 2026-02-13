@@ -44,7 +44,7 @@ struct GuidedCaptureView: View {
     @ViewBuilder
     private var captureView: some View {
         #if !targetEnvironment(simulator)
-        if let session = viewModel.objectCaptureSession {
+        if viewModel.hasActiveSession, let session = viewModel.objectCaptureSession {
             ZStack {
                 ObjectCaptureView(session: session)
                     .ignoresSafeArea()
@@ -86,6 +86,20 @@ struct GuidedCaptureView: View {
     @ViewBuilder
     private var captureControls: some View {
         switch viewModel.captureState {
+        case .ready:
+            Button {
+                viewModel.startDetecting()
+            } label: {
+                Text("Start Detection")
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(.blue, in: RoundedRectangle(cornerRadius: 14))
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 40)
+
         case .detecting:
             Button {
                 viewModel.startCapturing()
@@ -131,7 +145,7 @@ struct GuidedCaptureView: View {
 
                     // Finish button
                     Button {
-                        Task { await viewModel.finishCapture() }
+                        viewModel.finishCapture()
                     } label: {
                         Text("Finish")
                             .font(.headline)
@@ -200,7 +214,7 @@ struct GuidedCaptureView: View {
             Spacer()
 
             Button {
-                Task { await viewModel.createSession() }
+                viewModel.createSession()
             } label: {
                 Text("Start New Scan")
                     .font(.headline)
@@ -279,7 +293,7 @@ struct GuidedCaptureView: View {
 
             VStack(spacing: 12) {
                 Button {
-                    Task { await viewModel.createSession() }
+                    viewModel.createSession()
                 } label: {
                     Text("Try Again")
                         .font(.headline)

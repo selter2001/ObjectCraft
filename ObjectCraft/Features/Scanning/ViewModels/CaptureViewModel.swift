@@ -38,6 +38,10 @@ final class CaptureViewModel {
     private(set) var numberOfImages: Int = 0
     private(set) var userCompletedScanPass: Bool = false
 
+    /// Tracked separately because objectCaptureSession is @ObservationIgnored.
+    /// SwiftUI views observe this to know when a session becomes available.
+    private(set) var hasActiveSession: Bool = false
+
     // MARK: - Private Properties
 
     private var captureFolder: CaptureFolderManager?
@@ -67,8 +71,22 @@ final class CaptureViewModel {
     }
 
     /// Create and start a new capture session
-    func createSession() async {
+    func createSession() {
+        // Clean up any previous session before starting a new one
+        #if !targetEnvironment(simulator)
+        if objectCaptureSession != nil {
+            objectCaptureSession?.cancel()
+            objectCaptureSession = nil
+            hasActiveSession = false
+        }
+        #endif
+        if let oldFolder = captureFolder {
+            try? oldFolder.cleanup()
+        }
+        captureFolder = nil
         captureError = nil
+        numberOfImages = 0
+        userCompletedScanPass = false
 
         do {
             let folder = try CaptureFolderManager()
@@ -80,13 +98,12 @@ final class CaptureViewModel {
             var configuration = ObjectCaptureSession.Configuration()
             configuration.checkpointDirectory = folder.snapshotsURL
 
-            do {
-                try session.start(imagesDirectory: folder.imagesURL, configuration: configuration)
-                objectCaptureSession = session
-            } catch {
-                captureError = .sessionFailed(error.localizedDescription)
-                captureState = .failed
-            }
+            session.start(imagesDirectory: folder.imagesURL, configuration: configuration)
+            objectCaptureSession = session
+            // Force view update — objectCaptureSession is @ObservationIgnored
+            // so we must set observed properties to trigger re-render
+            hasActiveSession = true
+            captureState = .ready
             #else
             captureState = .ready
             #endif
@@ -95,6 +112,15 @@ final class CaptureViewModel {
             captureError = error as? CaptureError ?? .directoryCreationFailed
             captureState = .failed
         }
+    }
+
+    /// Start detecting objects (transitions from .ready to .detecting)
+    func startDetecting() {
+        #if !targetEnvironment(simulator)
+        _ = objectCaptureSession?.startDetecting()
+        #else
+        captureState = .detecting
+        #endif
     }
 
     /// Start capture phase (transitions from .detecting to .capturing)
@@ -115,20 +141,12 @@ final class CaptureViewModel {
     }
 
     /// Finish capture and complete session
-    func finishCapture() async {
+    func finishCapture() {
         captureState = .finishing
 
         #if !targetEnvironment(simulator)
-        do {
-            try await objectCaptureSession?.finish()
-            captureState = .completed
-            if let folder = captureFolder {
-                numberOfImages = folder.getCapturedImageCount()
-            }
-        } catch {
-            captureError = .sessionFailed(error.localizedDescription)
-            captureState = .failed
-        }
+        objectCaptureSession?.finish()
+        // State will transition to .completed or .failed via stateUpdates listener
         #else
         captureState = .completed
         numberOfImages = 0
@@ -182,8 +200,9 @@ final class CaptureViewModel {
 
         case .ready:
             captureState = .ready
-            // Auto-start detection so ObjectCaptureView shows active bounding box
-            objectCaptureSession?.startDetecting()
+            // Auto-start detection so ObjectCaptureView shows active bounding box.
+            // If startDetecting() fails, user can trigger it via the UI button.
+            _ = objectCaptureSession?.startDetecting()
 
         case .detecting:
             captureState = .detecting
@@ -220,6 +239,7 @@ final class CaptureViewModel {
         #if !targetEnvironment(simulator)
         objectCaptureSession = nil
         #endif
+        hasActiveSession = false
         captureState = .idle
         captureError = nil
         numberOfImages = 0
