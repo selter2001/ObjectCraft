@@ -73,14 +73,6 @@ struct GuidedCaptureView: View {
 
                 VStack {
                     topBar
-
-                    // DEBUG: shows actual session state — remove after fixing
-                    Text(viewModel.debugInfo)
-                        .font(.caption.monospaced())
-                        .foregroundStyle(.yellow)
-                        .padding(8)
-                        .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 8))
-
                     Spacer()
                     captureControls
                 }
