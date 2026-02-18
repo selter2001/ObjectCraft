@@ -84,16 +84,30 @@ struct ContentView: View {
 
             Spacer()
 
-            NavigationLink {
-                GuidedCaptureView()
-            } label: {
-                Text("Start Scanning")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(.blue)
-                    .foregroundStyle(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
+            VStack(spacing: 12) {
+                NavigationLink {
+                    GuidedCaptureView()
+                } label: {
+                    Text("Start Scanning")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(.blue)
+                        .foregroundStyle(.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                }
+
+                NavigationLink {
+                    GalleryView()
+                } label: {
+                    Text("Browse Gallery")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(.secondary.opacity(0.15))
+                        .foregroundStyle(.primary)
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                }
             }
             .padding(.horizontal, 32)
             .padding(.bottom, 48)

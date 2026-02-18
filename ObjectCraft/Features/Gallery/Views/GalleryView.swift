@@ -12,9 +12,7 @@ import SwiftUI
 /// Uses LazyVGrid for performance with adaptive columns so cells look good on
 /// all device sizes. Thumbnails load asynchronously via QLThumbnailGenerator.
 /// Delete is a two-step flow: context menu triggers confirmation alert.
-///
-/// Note: ModelPreviewView does not exist yet (created in Plan 02).
-/// The navigation destination currently uses a placeholder Text view.
+/// Tapping a cell navigates to ModelPreviewView for 3D orbit preview and AR Quick Look.
 struct GalleryView: View {
 
     @State private var viewModel = GalleryViewModel()
@@ -36,9 +34,7 @@ struct GalleryView: View {
                 )
             }
             .navigationDestination(item: $selectedScan) { scan in
-                // Placeholder: ModelPreviewView is created in Plan 04-02.
-                Text("Preview: \(scan.name)")
-                    .navigationTitle(scan.name)
+                ModelPreviewView(modelURL: scan.url, modelName: scan.name)
             }
     }
 
