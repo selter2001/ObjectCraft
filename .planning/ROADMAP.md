@@ -14,7 +14,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Project Setup & Infrastructure** - Xcode project, MVVM architecture, repository structure ✓
 - [x] **Phase 2: Guided Capture** - LiDAR-based object capture with real-time feedback ✓
-- [ ] **Phase 3: Model Reconstruction** - On-device photogrammetry processing
+- [x] **Phase 3: Model Reconstruction** - On-device photogrammetry processing ✓
 - [ ] **Phase 4: Gallery & Preview** - Scan management with 3D model preview
 - [ ] **Phase 5: Export Workflows** - Multi-format export and professional integration
 
@@ -59,14 +59,14 @@ Plans:
 **Success Criteria** (what must be TRUE):
   1. User can initiate reconstruction from completed capture session
   2. User sees reconstruction progress percentage with estimated time remaining
-  3. User can choose reconstruction quality (.preview or .reduced)
+  3. App uses .reduced quality (the only quality level available on iOS) for reconstruction
   4. App displays specific error messages when reconstruction fails (too few images, insufficient overlap)
   5. USDZ model saved to Models/ directory upon successful reconstruction
 **Plans**: 2 plans
 
 Plans:
-- [ ] 03-01-PLAN.md -- ReconstructionViewModel + ReconstructionError (PhotogrammetrySession lifecycle)
-- [ ] 03-02-PLAN.md -- ReconstructionView UI + capture-to-reconstruction navigation integration
+- [x] 03-01-PLAN.md -- ReconstructionViewModel + ReconstructionError (PhotogrammetrySession lifecycle)
+- [x] 03-02-PLAN.md -- ReconstructionView UI + capture-to-reconstruction navigation integration
 
 ### Phase 4: Gallery & Preview
 **Goal**: Users can browse completed scans, preview 3D models with gestures, and manage scan library
@@ -105,6 +105,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 |-------|----------------|--------|-----------|
 | 1. Project Setup & Infrastructure | 2/2 | ✓ Complete | 2026-02-13 |
 | 2. Guided Capture | 2/2 | ✓ Complete | 2026-02-18 |
-| 3. Model Reconstruction | 0/2 | Not started | - |
+| 3. Model Reconstruction | 2/2 | ✓ Complete | 2026-02-18 |
 | 4. Gallery & Preview | 0/TBD | Not started | - |
 | 5. Export Workflows | 0/TBD | Not started | - |
