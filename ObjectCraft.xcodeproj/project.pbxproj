@@ -10,12 +10,14 @@
 		04C9EDDE2305DA7902E7AC51 /* CaptureFolderManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16E4566D81A194D79BCC9340 /* CaptureFolderManager.swift */; };
 		06877021EA28B96CAD3BDDAF /* ObjectCraftApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD865FFD7BDA8289E3810D47 /* ObjectCraftApp.swift */; };
 		154485F2928BBC7B0EABBA2F /* ReconstructionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33ABC8CA3B24A3243AE70EF4 /* ReconstructionView.swift */; };
+		18557CFA47D14E2519C0EB7D /* ScanItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8EED5976C5B7E06F503DDCA /* ScanItem.swift */; };
 		1DE96E318CEB4FF2BF3B9E97 /* GuidedCaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B1AB64D476E8B13C542C95F /* GuidedCaptureView.swift */; };
 		26E4E93FB33B380E4A2FFB23 /* CaptureViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A49FD7FBC6B516DDBFDB1B53 /* CaptureViewModel.swift */; };
 		29271D8DD0DF87F1400474EE /* ReconstructionViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C36750C7FD82C15AAD27AAC2 /* ReconstructionViewModel.swift */; };
 		4E7B4F740E74153F84CD662E /* CaptureError.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE235C53C7FAFDADCF7D53E9 /* CaptureError.swift */; };
 		6A2ED28F90AD380D8AD554F0 /* LiDARDetectionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66C444F2D220C1238D22AA60 /* LiDARDetectionService.swift */; };
 		9A56AC1CAADDE4A6D4C67F1F /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19FB29C33C30C2DB18B4D21A /* ContentView.swift */; };
+		A70AC9985FECFA752D82B22A /* GalleryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38D6EF7201F254BA1458AE4E /* GalleryViewModel.swift */; };
 		AC86D7918139CC0D76CB18DF /* ReconstructionError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50433A1A3986687D092334B8 /* ReconstructionError.swift */; };
 		B64DD51224580633509C77E0 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 884437EE4B6B036EDDA688D0 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
@@ -25,6 +27,7 @@
 		16E4566D81A194D79BCC9340 /* CaptureFolderManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureFolderManager.swift; sourceTree = "<group>"; };
 		19FB29C33C30C2DB18B4D21A /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		33ABC8CA3B24A3243AE70EF4 /* ReconstructionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReconstructionView.swift; sourceTree = "<group>"; };
+		38D6EF7201F254BA1458AE4E /* GalleryViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryViewModel.swift; sourceTree = "<group>"; };
 		3B1AB64D476E8B13C542C95F /* GuidedCaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuidedCaptureView.swift; sourceTree = "<group>"; };
 		428512EE02C3040C5BA39EA1 /* ObjectCraft.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ObjectCraft.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		50433A1A3986687D092334B8 /* ReconstructionError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReconstructionError.swift; sourceTree = "<group>"; };
@@ -34,9 +37,18 @@
 		BE235C53C7FAFDADCF7D53E9 /* CaptureError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureError.swift; sourceTree = "<group>"; };
 		C36750C7FD82C15AAD27AAC2 /* ReconstructionViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReconstructionViewModel.swift; sourceTree = "<group>"; };
 		DD865FFD7BDA8289E3810D47 /* ObjectCraftApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObjectCraftApp.swift; sourceTree = "<group>"; };
+		F8EED5976C5B7E06F503DDCA /* ScanItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanItem.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
+		1C729E103F922A6CB62939F2 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				38D6EF7201F254BA1458AE4E /* GalleryViewModel.swift */,
+			);
+			path = ViewModels;
+			sourceTree = "<group>";
+		};
 		1CCAC107A746D12AF47EA554 = {
 			isa = PBXGroup;
 			children = (
@@ -71,6 +83,14 @@
 				7F4FA308E1BF27628860E00F /* Views */,
 			);
 			path = Reconstruction;
+			sourceTree = "<group>";
+		};
+		518A6ECEA84970AA10DEDFA4 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				F8EED5976C5B7E06F503DDCA /* ScanItem.swift */,
+			);
+			path = Models;
 			sourceTree = "<group>";
 		};
 		6354CEAD6AB9DA8CC6A9BD62 /* Scanning */ = {
@@ -120,6 +140,8 @@
 		97A50700052FC8927AD40F82 /* Gallery */ = {
 			isa = PBXGroup;
 			children = (
+				518A6ECEA84970AA10DEDFA4 /* Models */,
+				1C729E103F922A6CB62939F2 /* ViewModels */,
 			);
 			path = Gallery;
 			sourceTree = "<group>";
@@ -266,12 +288,14 @@
 				04C9EDDE2305DA7902E7AC51 /* CaptureFolderManager.swift in Sources */,
 				26E4E93FB33B380E4A2FFB23 /* CaptureViewModel.swift in Sources */,
 				9A56AC1CAADDE4A6D4C67F1F /* ContentView.swift in Sources */,
+				A70AC9985FECFA752D82B22A /* GalleryViewModel.swift in Sources */,
 				1DE96E318CEB4FF2BF3B9E97 /* GuidedCaptureView.swift in Sources */,
 				6A2ED28F90AD380D8AD554F0 /* LiDARDetectionService.swift in Sources */,
 				06877021EA28B96CAD3BDDAF /* ObjectCraftApp.swift in Sources */,
 				AC86D7918139CC0D76CB18DF /* ReconstructionError.swift in Sources */,
 				154485F2928BBC7B0EABBA2F /* ReconstructionView.swift in Sources */,
 				29271D8DD0DF87F1400474EE /* ReconstructionViewModel.swift in Sources */,
+				18557CFA47D14E2519C0EB7D /* ScanItem.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
