@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-13)
 
 **Core value:** Users can turn any physical object into a high-quality 3D model (.usdz/.obj) through a guided, error-proof scanning workflow — from capture to export in one session
-**Current focus:** Phase 3 - Model Reconstruction (complete). Ready for Phase 4.
+**Current focus:** Phase 4 - Gallery & Preview (in progress, 1 of 2 plans complete).
 
 ## Current Position
 
-Phase: 3 of 5 (Model Reconstruction)
-Plan: 2 of 2 in current phase
-Status: Phase complete
-Last activity: 2026-02-18 - Completed 03-02-PLAN.md (ReconstructionView UI + capture integration)
+Phase: 4 of 5 (Gallery & Preview)
+Plan: 1 of 2 in current phase
+Status: In progress
+Last activity: 2026-02-18 - Completed 04-01-PLAN.md (Gallery grid with thumbnails and delete)
 
-Progress: [██████████████████████████░░] 42.9% (Overall: 6/14 plans complete)
+Progress: [████████████████████████████░░] 50.0% (Overall: 7/14 plans complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 6
-- Average duration: ~3.2 min
-- Total execution time: ~0.32 hours
+- Total plans completed: 7
+- Average duration: ~3.4 min
+- Total execution time: ~0.39 hours
 
 **By Phase:**
 
@@ -30,10 +30,11 @@ Progress: [███████████████████████
 | 01-project-setup-infrastructure | 2/2 | 5 min | 2.5 min |
 | 02-guided-capture | 2/2 | ~6 min | ~3 min |
 | 03-model-reconstruction | 2/2 | 7 min | 3.5 min |
+| 04-gallery-preview | 1/2 | 4 min | 4 min |
 
 **Recent Trend:**
-- Last 5 plans: 02-01 (3.5 min), 02-02 (~3 min), 03-01 (4 min), 03-02 (3 min)
-- Trend: Stable (averaging ~3.2 min/plan)
+- Last 5 plans: 02-02 (~3 min), 03-01 (4 min), 03-02 (3 min), 04-01 (4 min)
+- Trend: Stable (averaging ~3.4 min/plan)
 
 *Updated after each plan completion*
 
@@ -69,17 +70,22 @@ Recent decisions affecting current work:
 - fullScreenCover for reconstruction navigation — clean modal separation from capture flow (03-02)
 - completeAndPrepareForReconstruction() preserves capture folder, releases AR resources (03-02)
 - Interactive dismiss disabled during running state to prevent accidental cancellation (03-02)
+- UIImage extracted inside QLThumbnailGenerator callback (not QLThumbnailRepresentation) to cross Swift 6 actor boundary safely (04-01)
+- ScanThumbnailCell is private struct inside GalleryView file for simple private component (04-01)
+- GalleryView has no NavigationStack — ContentView already provides one (04-01)
+- Dual .task + .onAppear both call loadScans() — .task for initial load, .onAppear for gallery refresh (04-01)
 
 ### Pending Todos
 
-None yet.
+- Plan 04-02: ModelPreviewView — replace GalleryView's Text placeholder with actual 3D preview. ScanItem binding already wired.
+- ContentView needs a navigation entry point to GalleryView (toolbar button or tab).
 
 ### Blockers/Concerns
 
-None yet.
+None.
 
 ## Session Continuity
 
-Last session: 2026-02-18 - Phase 3 complete (all 2 plans done)
-Stopped at: Completed 03-02-PLAN.md (ReconstructionView UI + capture integration). Phase 3 fully complete. Ready for Phase 4 (Gallery & Preview).
-Resume file: .planning/phases/03-model-reconstruction/03-02-SUMMARY.md
+Last session: 2026-02-18 - Phase 4, Plan 1 complete
+Stopped at: Completed 04-01-PLAN.md (Gallery grid: ScanItem, GalleryViewModel, GalleryView). Plan 04-02 (ModelPreviewView) is next.
+Resume file: .planning/phases/04-gallery-preview/04-01-SUMMARY.md
