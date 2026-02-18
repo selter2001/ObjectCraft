@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-13)
 
 **Core value:** Users can turn any physical object into a high-quality 3D model (.usdz/.obj) through a guided, error-proof scanning workflow — from capture to export in one session
-**Current focus:** Phase 4 - Gallery & Preview (in progress, 1 of 2 plans complete).
+**Current focus:** Phase 4 - Gallery & Preview (complete). Phase 5 - Export & Share is next.
 
 ## Current Position
 
 Phase: 4 of 5 (Gallery & Preview)
-Plan: 1 of 2 in current phase
-Status: In progress
-Last activity: 2026-02-18 - Completed 04-01-PLAN.md (Gallery grid with thumbnails and delete)
+Plan: 2 of 2 in current phase
+Status: Phase complete
+Last activity: 2026-02-18 - Completed 04-02-PLAN.md (ModelPreviewView + navigation wiring)
 
-Progress: [████████████████████████████░░] 50.0% (Overall: 7/14 plans complete)
+Progress: [████████████████████████████████░░] 57.1% (Overall: 8/14 plans complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 7
+- Total plans completed: 8
 - Average duration: ~3.4 min
-- Total execution time: ~0.39 hours
+- Total execution time: ~0.44 hours
 
 **By Phase:**
 
@@ -30,10 +30,10 @@ Progress: [███████████████████████
 | 01-project-setup-infrastructure | 2/2 | 5 min | 2.5 min |
 | 02-guided-capture | 2/2 | ~6 min | ~3 min |
 | 03-model-reconstruction | 2/2 | 7 min | 3.5 min |
-| 04-gallery-preview | 1/2 | 4 min | 4 min |
+| 04-gallery-preview | 2/2 | ~8 min | ~4 min |
 
 **Recent Trend:**
-- Last 5 plans: 02-02 (~3 min), 03-01 (4 min), 03-02 (3 min), 04-01 (4 min)
+- Last 5 plans: 03-01 (4 min), 03-02 (3 min), 04-01 (4 min), 04-02 (4 min)
 - Trend: Stable (averaging ~3.4 min/plan)
 
 *Updated after each plan completion*
@@ -47,7 +47,6 @@ Recent decisions affecting current work:
 
 - iOS 18+ minimum for latest Object Capture APIs and RealityKit improvements
 - On-device + Mac dual reconstruction for broader usability
-- Model3D for preview (not AR) — simpler, sufficient for portfolio scope
 - No third-party dependencies to showcase pure Apple framework proficiency
 - MIT license as standard for portfolio/open-source projects
 - Used xcodegen for reproducible Xcode project generation (01-01)
@@ -74,11 +73,16 @@ Recent decisions affecting current work:
 - ScanThumbnailCell is private struct inside GalleryView file for simple private component (04-01)
 - GalleryView has no NavigationStack — ContentView already provides one (04-01)
 - Dual .task + .onAppear both call loadScans() — .task for initial load, .onAppear for gallery refresh (04-01)
+- RealityView over Model3D for iOS 3D preview — Model3D is visionOS-only (04-02)
+- content.camera = .virtual in RealityView make: closure — clean 3D rendering without AR camera feed (04-02)
+- Entity loaded inside RealityView make: closure — required for Swift 6 actor isolation (04-02)
+- .realityViewCameraControls(.orbit) — built-in orbit+zoom, zero gesture boilerplate (04-02)
+- Browse Gallery uses .secondary.opacity(0.15) styling — preserves primary/secondary CTA hierarchy (04-02)
 
 ### Pending Todos
 
-- Plan 04-02: ModelPreviewView — replace GalleryView's Text placeholder with actual 3D preview. ScanItem binding already wired.
-- ContentView needs a navigation entry point to GalleryView (toolbar button or tab).
+- Plan 05-01: Export via UIActivityViewController from ModelPreviewView toolbar
+- Plan 05-02: Share sheet improvements, batch export from GalleryView (TBD per phase plan)
 
 ### Blockers/Concerns
 
@@ -86,6 +90,7 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-02-18 - Phase 4, Plan 1 complete
-Stopped at: Completed 04-01-PLAN.md (Gallery grid: ScanItem, GalleryViewModel, GalleryView). Plan 04-02 (ModelPreviewView) is next.
-Resume file: .planning/phases/04-gallery-preview/04-01-SUMMARY.md
+Last session: 2026-02-18 - Phase 4, Plan 2 complete (phase complete)
+Stopped at: Completed 04-02-PLAN.md (ModelPreviewView, gallery-to-preview nav, Browse Gallery button).
+Resume file: .planning/phases/04-gallery-preview/04-02-SUMMARY.md
+Next: Phase 5 (Export & Share) — see .planning/ROADMAP.md

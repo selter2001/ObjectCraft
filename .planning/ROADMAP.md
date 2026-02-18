@@ -15,7 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: Project Setup & Infrastructure** - Xcode project, MVVM architecture, repository structure ✓
 - [x] **Phase 2: Guided Capture** - LiDAR-based object capture with real-time feedback ✓
 - [x] **Phase 3: Model Reconstruction** - On-device photogrammetry processing ✓
-- [ ] **Phase 4: Gallery & Preview** - Scan management with 3D model preview
+- [x] **Phase 4: Gallery & Preview** - Scan management with 3D model preview ✓
 - [ ] **Phase 5: Export Workflows** - Multi-format export and professional integration
 
 ## Phase Details
@@ -80,8 +80,8 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 04-01-PLAN.md -- ScanItem model, GalleryViewModel, GalleryView with LazyVGrid thumbnails and delete
-- [ ] 04-02-PLAN.md -- ModelPreviewView (RealityView + orbit + Quick Look AR) and ContentView gallery navigation
+- [x] 04-01-PLAN.md -- ScanItem model, GalleryViewModel, GalleryView with LazyVGrid thumbnails and delete
+- [x] 04-02-PLAN.md -- ModelPreviewView (RealityView + orbit + Quick Look AR) and ContentView gallery navigation
 
 ### Phase 5: Export Workflows
 **Goal**: Users can export models in multiple formats and share raw captures for Mac-based processing
@@ -107,5 +107,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 1. Project Setup & Infrastructure | 2/2 | ✓ Complete | 2026-02-13 |
 | 2. Guided Capture | 2/2 | ✓ Complete | 2026-02-18 |
 | 3. Model Reconstruction | 2/2 | ✓ Complete | 2026-02-18 |
-| 4. Gallery & Preview | 0/2 | Not started | - |
+| 4. Gallery & Preview | 2/2 | ✓ Complete | 2026-02-18 |
 | 5. Export Workflows | 0/TBD | Not started | - |
