@@ -129,4 +129,42 @@ struct ExportService: Sendable {
 
         return zipURL
     }
+
+    // MARK: - Raw Captures Export
+
+    /// ZIP the raw HEIC capture images for a scan session.
+    ///
+    /// Reconstructs the capture images path using the same convention as
+    /// `CaptureFolderManager`: `Documents/Captures/{sessionID}/Images/`.
+    /// If the directory doesn't exist (e.g., captures were cleaned up),
+    /// throws `ExportError.capturesNotFound` so the UI can show an
+    /// appropriate message instead of crashing.
+    ///
+    /// - Parameter sessionID: Unique scan identifier matching the capture folder.
+    /// - Returns: URL of the ZIP file containing all raw capture images.
+    /// - Throws: `ExportError.capturesNotFound` or `ExportError.zipFailed`.
+    nonisolated static func zipRawCaptures(sessionID: String) throws -> URL {
+        // Reconstruct path: Documents/Captures/{sessionID}/Images/
+        let documentsURL = FileManager.default.urls(
+            for: .documentDirectory,
+            in: .userDomainMask
+        ).first!
+
+        let imagesURL = documentsURL
+            .appendingPathComponent("Captures", isDirectory: true)
+            .appendingPathComponent(sessionID, isDirectory: true)
+            .appendingPathComponent("Images", isDirectory: true)
+
+        // Guard that raw captures directory exists
+        guard FileManager.default.fileExists(atPath: imagesURL.path) else {
+            throw ExportError.capturesNotFound
+        }
+
+        let zipURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("\(sessionID)-RawCaptures.zip")
+
+        try zipDirectory(at: imagesURL, to: zipURL)
+
+        return zipURL
+    }
 }
