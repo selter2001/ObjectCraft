@@ -24,6 +24,7 @@
 		AB1C2AE3D8C6923CAE6FBF29 /* GalleryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D53B9ECBCCEAFAA11C1F6E3B /* GalleryView.swift */; };
 		AC86D7918139CC0D76CB18DF /* ReconstructionError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50433A1A3986687D092334B8 /* ReconstructionError.swift */; };
 		B64DD51224580633509C77E0 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 884437EE4B6B036EDDA688D0 /* Assets.xcassets */; };
+		DBC3B81B8BA43DC1774201A7 /* ExportViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43D46D036692370E82D88911 /* ExportViewModel.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -35,6 +36,7 @@
 		38D6EF7201F254BA1458AE4E /* GalleryViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryViewModel.swift; sourceTree = "<group>"; };
 		3B1AB64D476E8B13C542C95F /* GuidedCaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuidedCaptureView.swift; sourceTree = "<group>"; };
 		428512EE02C3040C5BA39EA1 /* ObjectCraft.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ObjectCraft.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		43D46D036692370E82D88911 /* ExportViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportViewModel.swift; sourceTree = "<group>"; };
 		50433A1A3986687D092334B8 /* ReconstructionError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReconstructionError.swift; sourceTree = "<group>"; };
 		66C444F2D220C1238D22AA60 /* LiDARDetectionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiDARDetectionService.swift; sourceTree = "<group>"; };
 		884437EE4B6B036EDDA688D0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -104,6 +106,7 @@
 		4583816C4C7C501EE2B0374E /* ViewModels */ = {
 			isa = PBXGroup;
 			children = (
+				43D46D036692370E82D88911 /* ExportViewModel.swift */,
 			);
 			path = ViewModels;
 			sourceTree = "<group>";
@@ -350,6 +353,7 @@
 				9A56AC1CAADDE4A6D4C67F1F /* ContentView.swift in Sources */,
 				80666696B5DDED423B881943 /* ExportError.swift in Sources */,
 				9A90000795F17E02363DE512 /* ExportService.swift in Sources */,
+				DBC3B81B8BA43DC1774201A7 /* ExportViewModel.swift in Sources */,
 				AB1C2AE3D8C6923CAE6FBF29 /* GalleryView.swift in Sources */,
 				A70AC9985FECFA752D82B22A /* GalleryViewModel.swift in Sources */,
 				1DE96E318CEB4FF2BF3B9E97 /* GuidedCaptureView.swift in Sources */,

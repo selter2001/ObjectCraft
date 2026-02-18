@@ -34,7 +34,7 @@ struct GalleryView: View {
                 )
             }
             .navigationDestination(item: $selectedScan) { scan in
-                ModelPreviewView(modelURL: scan.url, modelName: scan.name)
+                ModelPreviewView(modelURL: scan.url, modelName: scan.name, scanID: scan.id)
             }
     }
 
