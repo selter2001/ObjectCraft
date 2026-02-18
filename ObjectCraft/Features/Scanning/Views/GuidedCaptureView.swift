@@ -113,20 +113,6 @@ struct GuidedCaptureView: View {
     @ViewBuilder
     private var captureControls: some View {
         switch viewModel.captureState {
-        case .detecting:
-            Button {
-                viewModel.startCapturing()
-            } label: {
-                Text("Start Capture")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 16)
-                    .background(.blue, in: RoundedRectangle(cornerRadius: 14))
-            }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 40)
-
         case .capturing:
             VStack(spacing: 12) {
                 HStack(spacing: 6) {
@@ -194,14 +180,21 @@ struct GuidedCaptureView: View {
             .background(.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))
             .padding(.bottom, 40)
 
-        case .ready:
-            Text("Point camera at object…")
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.white)
-                .padding(.vertical, 12)
-                .padding(.horizontal, 20)
-                .background(.black.opacity(0.5), in: Capsule())
-                .padding(.bottom, 40)
+        case .ready, .detecting:
+            // ObjectCaptureView handles detection internally.
+            // Show "Start Capture" so user can begin once object is positioned.
+            Button {
+                viewModel.startCapturing()
+            } label: {
+                Text("Start Capture")
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(.blue, in: RoundedRectangle(cornerRadius: 14))
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 40)
 
         default:
             // .idle — waiting for session
