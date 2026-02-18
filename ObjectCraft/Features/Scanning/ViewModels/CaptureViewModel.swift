@@ -11,6 +11,8 @@ import ARKit
 /// Manages ObjectCaptureSession lifecycle and state observation.
 ///
 /// Key design decisions:
+/// - `willSet { detachListeners() }` / `didSet { attachListeners() }` on `objectCaptureSession`
+///   provides automatic memory-leak-safe listener lifecycle (CRITICAL pattern).
 /// - `@ObservationIgnored` on `objectCaptureSession` because setting it won't trigger
 ///   SwiftUI view updates. The separate `hasActiveSession` Bool drives reactivity.
 /// - NEVER calls `startDetecting()` — ObjectCaptureView manages detection internally.
@@ -24,7 +26,13 @@ final class CaptureViewModel {
 
     #if !targetEnvironment(simulator)
     @ObservationIgnored
-    var objectCaptureSession: ObjectCaptureSession?
+    var objectCaptureSession: ObjectCaptureSession? {
+        willSet { detachListeners() }
+        didSet {
+            guard objectCaptureSession != nil else { return }
+            attachListeners()
+        }
+    }
     #endif
 
     // MARK: - Observable State
@@ -77,6 +85,7 @@ final class CaptureViewModel {
             configuration.checkpointDirectory = folder.snapshotsURL
             configuration.isOverCaptureEnabled = true
 
+            // Assigning triggers willSet (detachListeners) + didSet (attachListeners)
             objectCaptureSession = session
             hasActiveSession = true
 
@@ -84,7 +93,6 @@ final class CaptureViewModel {
             session.start(imagesDirectory: folder.imagesURL, configuration: configuration)
 
             // NEVER call startDetecting() — ObjectCaptureView manages detection internally
-            attachListeners()
             #else
             // Simulator fallback: no ObjectCaptureSession available
             hasActiveSession = true
@@ -128,11 +136,11 @@ final class CaptureViewModel {
 
     /// Cancel the current capture session and clean up resources
     func cancelCapture() {
-        detachListeners()
-
         #if !targetEnvironment(simulator)
         objectCaptureSession?.cancel()
-        objectCaptureSession = nil
+        objectCaptureSession = nil  // triggers willSet (detach) + didSet skips (nil check)
+        #else
+        detachListeners()
         #endif
 
         if let folder = captureFolder {
@@ -156,10 +164,10 @@ final class CaptureViewModel {
 
     /// Reset the entire session state for a fresh start
     func resetSession() {
-        detachListeners()
-
         #if !targetEnvironment(simulator)
-        objectCaptureSession = nil
+        objectCaptureSession = nil  // triggers willSet (detach) + didSet skips (nil check)
+        #else
+        detachListeners()
         #endif
 
         hasActiveSession = false
@@ -172,11 +180,11 @@ final class CaptureViewModel {
 
     /// Retry after a failure — cancels current session and creates a new one
     func retry() {
-        detachListeners()
-
         #if !targetEnvironment(simulator)
         objectCaptureSession?.cancel()
-        objectCaptureSession = nil
+        objectCaptureSession = nil  // triggers willSet (detach) + didSet skips (nil check)
+        #else
+        detachListeners()
         #endif
 
         if let oldFolder = captureFolder {
@@ -195,12 +203,14 @@ final class CaptureViewModel {
     // MARK: - Private: State Observation
 
     /// Attach async listener for ObjectCaptureSession.stateUpdates
+    /// Called automatically via objectCaptureSession.didSet
     private func attachListeners() {
         #if !targetEnvironment(simulator)
         guard let session = objectCaptureSession else { return }
 
-        // Cancel any existing listener
-        detachListeners()
+        // Cancel any existing listener before attaching
+        stateTask?.cancel()
+        stateTask = nil
 
         // Task inherits @MainActor context from the enclosing class
         stateTask = Task {
@@ -212,6 +222,7 @@ final class CaptureViewModel {
     }
 
     /// Cancel the state observation task
+    /// Called automatically via objectCaptureSession.willSet
     private func detachListeners() {
         stateTask?.cancel()
         stateTask = nil
