@@ -199,14 +199,29 @@ struct GuidedCaptureView: View {
             .padding(.bottom, 40)
 
         case .ready:
-            // Waiting for ObjectCaptureView to detect the object and show bounding box.
-            Text("Position your object in the frame")
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.white)
-                .padding(.vertical, 12)
-                .padding(.horizontal, 20)
-                .background(.black.opacity(0.5), in: Capsule())
-                .padding(.bottom, 40)
+            // ObjectCaptureView is running AR pipeline. User positions object,
+            // then taps Continue to start detection (shows bounding box).
+            VStack(spacing: 12) {
+                Text("Center the dot on your object")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.white)
+                    .padding(.vertical, 8)
+                    .padding(.horizontal, 16)
+                    .background(.black.opacity(0.5), in: Capsule())
+
+                Button {
+                    viewModel.startDetecting()
+                } label: {
+                    Text("Continue")
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                        .background(.blue, in: RoundedRectangle(cornerRadius: 14))
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 40)
 
         case .detecting:
             // Bounding box is visible — user can start capturing.

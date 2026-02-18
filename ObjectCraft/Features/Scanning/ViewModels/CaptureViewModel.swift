@@ -63,7 +63,10 @@ final class CaptureViewModel {
         lidarErrorMessage = lidarService.errorMessage
     }
 
-    /// Create and start a new ObjectCaptureSession with folder structure
+    /// Create and start a new ObjectCaptureSession with folder structure.
+    ///
+    /// Mounts ObjectCaptureView immediately — the AR pipeline must be running
+    /// before `startDetecting()` can be called (via user button tap).
     func createSession() {
         do {
             let folder = try CaptureFolderManager()
@@ -78,31 +81,13 @@ final class CaptureViewModel {
 
             session.start(imagesDirectory: folder.imagesURL, configuration: configuration)
 
-            // Store session reference but DON'T set hasActiveSession yet —
-            // ObjectCaptureView must not mount until startDetecting() completes.
+            // Mount ObjectCaptureView immediately — it needs to run the AR pipeline
+            // before startDetecting() can work.
             objectCaptureSession = session
+            hasActiveSession = true
             hasCalledStartDetecting = false
 
-            // Wait for .ready state, call startDetecting(), THEN mount the view.
-            Task {
-                // Poll quickly for .ready (up to 5 seconds)
-                for _ in 0..<100 {
-                    if session.state == .ready { break }
-                    try? await Task.sleep(for: .milliseconds(50))
-                }
-
-                debugInfo = "pre-mount state: \(session.state)"
-
-                if session.state == .ready {
-                    hasCalledStartDetecting = true
-                    let result = session.startDetecting()
-                    debugInfo = "startDetecting() before mount: \(result)"
-                }
-
-                // NOW mount ObjectCaptureView
-                hasActiveSession = true
-                startStatePolling()
-            }
+            startStatePolling()
             #else
             hasActiveSession = true
             captureState = .detecting
@@ -112,6 +97,19 @@ final class CaptureViewModel {
             captureError = error as? CaptureError ?? .directoryCreationFailed
             captureState = .failed
         }
+    }
+
+    /// Begin object detection (called after user taps "Continue").
+    /// Must be called AFTER ObjectCaptureView is mounted and AR pipeline is running.
+    func startDetecting() {
+        #if !targetEnvironment(simulator)
+        guard let session = objectCaptureSession else { return }
+        hasCalledStartDetecting = true
+        let result = session.startDetecting()
+        debugInfo = "startDetecting() result: \(result)"
+        #else
+        captureState = .detecting
+        #endif
     }
 
     /// Begin capturing images (called after user taps "Start Capture")
@@ -242,10 +240,9 @@ final class CaptureViewModel {
 
         case .ready:
             captureState = .ready
-            // startDetecting() is called in createSession() before ObjectCaptureView mounts.
-            // Do NOT call it here — ObjectCaptureView changes internal state to "running"
-            // which causes invalidState error.
-            debugInfo = "session: ready (detecting=\(hasCalledStartDetecting))"
+            // User must tap "Continue" button which calls startDetecting().
+            // Do NOT auto-call — ObjectCaptureView's AR pipeline must be running first.
+            debugInfo = "session: ready"
 
         case .detecting:
             captureState = .detecting
