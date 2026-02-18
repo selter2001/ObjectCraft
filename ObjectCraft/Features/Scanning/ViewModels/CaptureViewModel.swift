@@ -86,14 +86,12 @@ final class CaptureViewModel {
             configuration.checkpointDirectory = folder.snapshotsURL
             configuration.isOverCaptureEnabled = true
 
-            // Assigning triggers willSet (detachListeners) + didSet (attachListeners)
-            objectCaptureSession = session
-            hasActiveSession = true
-
-            // session.start() is NOT async/throwing in iOS 26 SDK — call synchronously
+            // Start session FIRST — so stateUpdates has content when listeners attach
             session.start(imagesDirectory: folder.imagesURL, configuration: configuration)
 
-            // NEVER call startDetecting() — ObjectCaptureView manages detection internally
+            // THEN assign to property — triggers didSet → attachListeners()
+            objectCaptureSession = session
+            hasActiveSession = true
             #else
             // Simulator fallback: no ObjectCaptureSession available
             hasActiveSession = true
@@ -236,14 +234,16 @@ final class CaptureViewModel {
     private func handleStateUpdate(_ newState: ObjectCaptureSession.CaptureState) {
         switch newState {
         case .initializing:
-            captureState = .ready
+            // Session is still initializing camera — don't set .ready yet
+            break
 
         case .ready:
             // Handle backward transitions (e.g. ObjectCaptureView's built-in "Start Over" button
             // can send session from .capturing back to .ready)
             captureState = .ready
-            // Auto-start detection — required to transition from .ready to .detecting
-            _ = objectCaptureSession?.startDetecting()
+            // Auto-start detection — required to transition from .ready to .detecting.
+            // Retry with delay if session isn't fully ready yet.
+            startDetectingWithRetry()
 
         case .detecting:
             captureState = .detecting
@@ -277,6 +277,21 @@ final class CaptureViewModel {
             userCompletedScanPass = session.userCompletedScanPass
         }
     }
+    /// Try to start detecting with retries — startDetecting() returns Bool
+    /// and may fail if called too early after session enters .ready
+    private func startDetectingWithRetry() {
+        guard let session = objectCaptureSession else { return }
+        if session.startDetecting() { return }
+        // If first attempt fails, retry with delays
+        Task {
+            for _ in 0..<5 {
+                try? await Task.sleep(for: .milliseconds(300))
+                guard captureState == .ready else { return }
+                if session.startDetecting() { return }
+            }
+        }
+    }
+
     /// Start periodic polling for image count and scan pass status during capture
     private func startMetricsPolling() {
         stopMetricsPolling()
