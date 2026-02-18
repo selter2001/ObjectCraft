@@ -13,6 +13,8 @@ import RealityKit
 /// LiDAR unavailability, interruptions via scenePhase, and error/completion states.
 struct GuidedCaptureView: View {
     @State private var viewModel = CaptureViewModel()
+    @State private var showReconstruction = false
+    @State private var reconstructionFolder: CaptureFolderManager?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dismiss) private var dismiss
 
@@ -29,6 +31,13 @@ struct GuidedCaptureView: View {
             }
         }
         .navigationBarHidden(true)
+        .fullScreenCover(isPresented: $showReconstruction) {
+            if let folder = reconstructionFolder {
+                NavigationStack {
+                    ReconstructionView(captureFolderManager: folder)
+                }
+            }
+        }
         .onAppear {
             viewModel.checkLiDARSupport()
             if viewModel.isLiDARAvailable {
@@ -286,16 +295,27 @@ struct GuidedCaptureView: View {
 
             Spacer()
 
-            Button {
-                viewModel.resetSession()
-                dismiss()
-            } label: {
-                Text("Done")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 16)
-                    .background(.blue, in: RoundedRectangle(cornerRadius: 14))
+            VStack(spacing: 12) {
+                Button {
+                    reconstructionFolder = viewModel.completeAndPrepareForReconstruction()
+                    showReconstruction = true
+                } label: {
+                    Text("Reconstruct 3D Model")
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                        .background(.blue, in: RoundedRectangle(cornerRadius: 14))
+                }
+
+                Button {
+                    viewModel.resetSession()
+                    dismiss()
+                } label: {
+                    Text("Done")
+                        .font(.headline)
+                        .foregroundStyle(.blue)
+                }
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 40)

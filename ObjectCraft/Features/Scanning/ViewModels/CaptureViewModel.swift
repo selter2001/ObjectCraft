@@ -35,7 +35,7 @@ final class CaptureViewModel {
 
     // MARK: - Private Properties
 
-    private var captureFolder: CaptureFolderManager?
+    private(set) var captureFolder: CaptureFolderManager?
     private var pollingTask: Task<Void, Never>?
     private let lidarService = LiDARDetectionService()
     private var hasCalledStartDetecting = false
@@ -185,6 +185,24 @@ final class CaptureViewModel {
         userCompletedScanPass = false
         captureFolder = nil
         hasCalledStartDetecting = false
+    }
+
+    /// Release AR resources and prepare the capture folder for reconstruction handoff.
+    ///
+    /// Stops polling, nullifies the ObjectCaptureSession (freeing AR resources),
+    /// but preserves the capture folder with images intact. Returns the folder
+    /// for use by ReconstructionView. Does NOT reset captureState (stays `.completed`).
+    ///
+    /// - Returns: The capture folder manager, or nil if no folder exists
+    func completeAndPrepareForReconstruction() -> CaptureFolderManager? {
+        stopPolling()
+
+        #if !targetEnvironment(simulator)
+        objectCaptureSession = nil
+        #endif
+
+        hasActiveSession = false
+        return captureFolder
     }
 
     /// Retry after a failure — cancels current session and creates a new one
