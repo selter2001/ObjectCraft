@@ -92,10 +92,11 @@ Plans:
   2. User can export OBJ model via ShareSheet
   3. User can export raw capture photos as zip file for Mac-based reconstruction
   4. User can batch export to multiple formats simultaneously from single scan
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] TBD
+- [ ] 05-01-PLAN.md -- ExportService (OBJ conversion + ZIP) and USDZ/OBJ export in ModelPreviewView
+- [ ] 05-02-PLAN.md -- Raw captures ZIP export and batch multi-format export
 
 ## Progress
 
@@ -108,4 +109,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 2. Guided Capture | 2/2 | ✓ Complete | 2026-02-18 |
 | 3. Model Reconstruction | 2/2 | ✓ Complete | 2026-02-18 |
 | 4. Gallery & Preview | 2/2 | ✓ Complete | 2026-02-18 |
-| 5. Export Workflows | 0/TBD | Not started | - |
+| 5. Export Workflows | 0/2 | Not started | - |
