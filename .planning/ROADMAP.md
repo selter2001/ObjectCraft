@@ -74,13 +74,14 @@ Plans:
 **Requirements**: GAL-01, GAL-02, GAL-03, GAL-04
 **Success Criteria** (what must be TRUE):
   1. User sees grid of completed scans with thumbnails, names, and capture dates
-  2. User can tap scan to view 3D model with rotation and zoom gestures using Model3D
+  2. User can tap scan to view 3D model with rotation and zoom gestures using RealityView
   3. User can delete scans from gallery with confirmation dialog
   4. User can preview model in AR via Quick Look
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] TBD
+- [ ] 04-01-PLAN.md -- ScanItem model, GalleryViewModel, GalleryView with LazyVGrid thumbnails and delete
+- [ ] 04-02-PLAN.md -- ModelPreviewView (RealityView + orbit + Quick Look AR) and ContentView gallery navigation
 
 ### Phase 5: Export Workflows
 **Goal**: Users can export models in multiple formats and share raw captures for Mac-based processing
@@ -106,5 +107,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 1. Project Setup & Infrastructure | 2/2 | ✓ Complete | 2026-02-13 |
 | 2. Guided Capture | 2/2 | ✓ Complete | 2026-02-18 |
 | 3. Model Reconstruction | 2/2 | ✓ Complete | 2026-02-18 |
-| 4. Gallery & Preview | 0/TBD | Not started | - |
+| 4. Gallery & Preview | 0/2 | Not started | - |
 | 5. Export Workflows | 0/TBD | Not started | - |
