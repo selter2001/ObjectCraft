@@ -13,7 +13,7 @@ ObjectCraft delivers professional 3D object scanning in five phases: establish X
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Project Setup & Infrastructure** - Xcode project, MVVM architecture, repository structure ✓
-- [ ] **Phase 2: Guided Capture** - LiDAR-based object capture with real-time feedback
+- [x] **Phase 2: Guided Capture** - LiDAR-based object capture with real-time feedback ✓
 - [ ] **Phase 3: Model Reconstruction** - On-device photogrammetry processing
 - [ ] **Phase 4: Gallery & Preview** - Scan management with 3D model preview
 - [ ] **Phase 5: Export Workflows** - Multi-format export and professional integration
@@ -49,8 +49,8 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 02-01-PLAN.md — Foundation services: LiDAR detection, capture folder management, error types
-- [ ] 02-02-PLAN.md — CaptureViewModel, GuidedCaptureView, and ContentView integration
+- [x] 02-01-PLAN.md — Foundation services: LiDAR detection, capture folder management, error types
+- [x] 02-02-PLAN.md — CaptureViewModel, GuidedCaptureView, and ContentView integration
 
 ### Phase 3: Model Reconstruction
 **Goal**: Users can reconstruct 3D models on-device from captured photos with progress monitoring and quality selection
@@ -103,7 +103,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Project Setup & Infrastructure | 2/2 | ✓ Complete | 2026-02-13 |
-| 2. Guided Capture | 0/2 | Not started | - |
+| 2. Guided Capture | 2/2 | ✓ Complete | 2026-02-18 |
 | 3. Model Reconstruction | 0/TBD | Not started | - |
 | 4. Gallery & Preview | 0/TBD | Not started | - |
 | 5. Export Workflows | 0/TBD | Not started | - |
