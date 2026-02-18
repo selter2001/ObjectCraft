@@ -25,3 +25,5 @@ Pods/
 
 # Project-specific
 # project.yml (XcodeGen spec) is tracked intentionally
+.planning/
+LINKEDIN_POST.md

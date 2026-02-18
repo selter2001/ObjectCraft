@@ -30,6 +30,11 @@ struct ReconstructionView: View {
         }
         .navigationBarHidden(true)
         .interactiveDismissDisabled(viewModel.state == .running)
+        .task {
+            if viewModel.state == .idle {
+                viewModel.startReconstruction(captureFolderManager: captureFolderManager)
+            }
+        }
     }
 
     // MARK: - Idle State
@@ -159,17 +164,6 @@ struct ReconstructionView: View {
                 Text("Reconstruction Complete")
                     .font(.title2)
                     .fontWeight(.semibold)
-
-                if viewModel.stitchingIncomplete {
-                    HStack(spacing: 6) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.orange)
-                        Text("Some areas couldn't be fully reconstructed. Try scanning from more angles next time.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.horizontal, 32)
-                }
 
                 if viewModel.skippedSampleCount > 0 {
                     let totalImages = captureFolderManager.getCapturedImageCount()

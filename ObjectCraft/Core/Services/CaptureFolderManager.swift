@@ -9,7 +9,8 @@ import Foundation
 
 /// Manages file system structure for capture sessions
 /// Creates and maintains Documents/Captures/{sessionID}/Images/ and Snapshots/ directories
-struct CaptureFolderManager: Sendable {
+struct CaptureFolderManager: Sendable, Identifiable {
+    var id: String { sessionID }
     let sessionID: String
     let baseURL: URL
 

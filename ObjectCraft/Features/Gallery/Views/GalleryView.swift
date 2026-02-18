@@ -33,6 +33,16 @@ struct GalleryView: View {
                     "This will permanently delete \"\(viewModel.scanToDelete?.name ?? "this scan")\". This action cannot be undone."
                 )
             }
+            .alert("Rename Scan", isPresented: Binding(
+                get: { viewModel.scanToRename != nil },
+                set: { if !$0 { viewModel.cancelRename() } }
+            )) {
+                TextField("Scan name", text: $viewModel.renameText)
+                Button("Save") { viewModel.confirmRename() }
+                Button("Cancel", role: .cancel) { viewModel.cancelRename() }
+            } message: {
+                Text("Enter a new name for this scan.")
+            }
             .navigationDestination(item: $selectedScan) { scan in
                 ModelPreviewView(modelURL: scan.url, modelName: scan.name, scanID: scan.id)
             }
@@ -61,6 +71,12 @@ struct GalleryView: View {
                         ScanThumbnailCell(scan: scan, viewModel: viewModel)
                             .onTapGesture { selectedScan = scan }
                             .contextMenu {
+                                Button {
+                                    viewModel.requestRename(scan)
+                                } label: {
+                                    Label("Rename", systemImage: "pencil")
+                                }
+
                                 Button(role: .destructive) {
                                     viewModel.requestDelete(scan)
                                 } label: {

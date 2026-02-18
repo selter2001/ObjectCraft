@@ -129,11 +129,23 @@ final class CaptureViewModel {
         #endif
     }
 
-    /// Begin a new scan pass after flipping the object
+    /// Begin a new scan pass after flipping the object.
+    /// The session must be paused before calling beginNewScanPassAfterFlip().
+    /// pause() is async internally, so we poll until the session leaves .capturing.
     func beginNewScanPassAfterFlip() {
         #if !targetEnvironment(simulator)
-        objectCaptureSession?.beginNewScanPassAfterFlip()
-        userCompletedScanPass = false
+        guard let session = objectCaptureSession else { return }
+        session.pause()
+        Task {
+            // Wait for pause to take effect (session must leave .capturing state)
+            var attempts = 0
+            while session.state == .capturing && attempts < 30 {
+                try? await Task.sleep(for: .milliseconds(100))
+                attempts += 1
+            }
+            session.beginNewScanPassAfterFlip()
+            userCompletedScanPass = false
+        }
         #endif
     }
 

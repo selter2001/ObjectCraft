@@ -21,9 +21,8 @@ struct ScanItem: Identifiable, Hashable, Sendable {
     /// Full file URL to the .usdz file on disk.
     let url: URL
 
-    /// Display name derived from file creation date: "Scan -- {medium date}"
-    /// Example: "Scan -- Feb 15, 2026"
-    let name: String
+    /// Display name — custom user name or default "Scan -- {medium date}".
+    var name: String
 
     /// Creation date of the USDZ file, used for sorting and display.
     let captureDate: Date

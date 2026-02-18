@@ -41,6 +41,14 @@ final class GalleryViewModel {
     /// Thumbnail images keyed by ScanItem.id for O(1) lookup in the grid.
     private(set) var thumbnails: [String: UIImage] = [:]
 
+    /// The scan currently being renamed. Non-nil triggers the rename alert.
+    var scanToRename: ScanItem? = nil
+
+    /// Text field value for the rename alert.
+    var renameText: String = ""
+
+    private static let customNamesKey = "scan_custom_names"
+
     // MARK: - Public Methods
 
     /// Load all USDZ scans from Documents/Models/, sorted by creation date descending.
@@ -79,14 +87,17 @@ final class GalleryViewModel {
                 $0.pathExtension.lowercased() == "usdz"
             }
 
+            let customNames = Self.loadCustomNames()
+
             let items = usdzFiles.compactMap { url -> ScanItem? in
                 let resourceValues = try? url.resourceValues(forKeys: [.creationDateKey])
                 let creationDate = resourceValues?.creationDate ?? Date()
                 let sessionID = url.deletingPathExtension().lastPathComponent
+                let name = customNames[sessionID] ?? Self.displayName(for: creationDate)
                 return ScanItem(
                     id: sessionID,
                     url: url,
-                    name: Self.displayName(for: creationDate),
+                    name: name,
                     captureDate: creationDate
                 )
             }
@@ -159,6 +170,40 @@ final class GalleryViewModel {
         showDeleteConfirmation = false
     }
 
+    // MARK: - Rename
+
+    /// Stage a scan for renaming and pre-fill with current name.
+    func requestRename(_ scan: ScanItem) {
+        scanToRename = scan
+        renameText = scan.name
+    }
+
+    /// Apply the new name from `renameText` to the staged scan.
+    func confirmRename() {
+        guard let scan = scanToRename else { return }
+        let newName = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !newName.isEmpty else { return }
+
+        // Update in-memory
+        if let index = scans.firstIndex(where: { $0.id == scan.id }) {
+            scans[index].name = newName
+        }
+
+        // Persist to UserDefaults
+        var customNames = Self.loadCustomNames()
+        customNames[scan.id] = newName
+        UserDefaults.standard.set(customNames, forKey: Self.customNamesKey)
+
+        scanToRename = nil
+        renameText = ""
+    }
+
+    /// Cancel the pending rename.
+    func cancelRename() {
+        scanToRename = nil
+        renameText = ""
+    }
+
     // MARK: - Helpers
 
     /// Build a display name from a date: "Scan -- Feb 15, 2026"
@@ -167,5 +212,10 @@ final class GalleryViewModel {
         formatter.dateStyle = .medium
         formatter.timeStyle = .none
         return "Scan -- \(formatter.string(from: date))"
+    }
+
+    /// Load custom scan names from UserDefaults.
+    private static func loadCustomNames() -> [String: String] {
+        UserDefaults.standard.dictionary(forKey: customNamesKey) as? [String: String] ?? [:]
     }
 }

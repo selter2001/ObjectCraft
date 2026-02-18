@@ -22,14 +22,9 @@ final class ExportViewModel {
     /// True while any export operation is in progress.
     private(set) var isExporting: Bool = false
 
-    /// Non-nil when OBJ ZIP is ready for sharing via the system share sheet.
-    private(set) var exportedOBJZipURL: URL? = nil
-
-    /// Non-nil when raw captures ZIP is ready for sharing.
-    private(set) var exportedRawZipURL: URL? = nil
-
-    /// Non-empty when batch export is ready (contains all successfully generated URLs).
-    private(set) var exportedBatchURLs: [URL] = []
+    /// URLs ready to share via UIActivityViewController. Set automatically
+    /// when an export completes. Cleared after the share sheet is dismissed.
+    var pendingShareURLs: [URL]? = nil
 
     /// Set when the most recent export operation fails.
     private(set) var exportError: ExportError? = nil
@@ -57,8 +52,7 @@ final class ExportViewModel {
     ///   - modelURL: Path to the USDZ model file.
     ///   - sessionID: Unique scan identifier for temp file naming.
     func prepareOBJExport(modelURL: URL, sessionID: String) {
-        // Reset state
-        exportedOBJZipURL = nil
+        pendingShareURLs = nil
         exportError = nil
         isExporting = true
 
@@ -84,7 +78,7 @@ final class ExportViewModel {
             let result = await exportTask.value
             switch result {
             case .success(let zipURL):
-                exportedOBJZipURL = zipURL
+                pendingShareURLs = [zipURL]
             case .failure(let error):
                 exportError = error
             }
@@ -102,7 +96,7 @@ final class ExportViewModel {
     ///
     /// - Parameter sessionID: Unique scan identifier matching the capture folder.
     func prepareRawCapturesExport(sessionID: String) {
-        exportedRawZipURL = nil
+        pendingShareURLs = nil
         exportError = nil
         isExporting = true
 
@@ -123,7 +117,7 @@ final class ExportViewModel {
             let result = await rawTask.value
             switch result {
             case .success(let zipURL):
-                exportedRawZipURL = zipURL
+                pendingShareURLs = [zipURL]
             case .failure(let error):
                 exportError = error
             }
@@ -144,10 +138,7 @@ final class ExportViewModel {
     ///   - modelURL: Path to the USDZ model file (always included).
     ///   - sessionID: Unique scan identifier for export naming.
     func prepareBatchExport(modelURL: URL, sessionID: String) {
-        // Clear ALL prior export state
-        exportedOBJZipURL = nil
-        exportedRawZipURL = nil
-        exportedBatchURLs = []
+        pendingShareURLs = nil
         exportError = nil
         isExporting = true
 
@@ -195,7 +186,7 @@ final class ExportViewModel {
             let result = await batchTask.value
             switch result {
             case .success(let urls):
-                exportedBatchURLs = urls
+                pendingShareURLs = urls
             case .failure(let error):
                 exportError = error
             }
@@ -205,10 +196,8 @@ final class ExportViewModel {
 
     // MARK: - Cleanup
 
-    /// Clear all exported file URLs, resetting the export menu to initial state.
-    func clearAllExports() {
-        exportedOBJZipURL = nil
-        exportedRawZipURL = nil
-        exportedBatchURLs = []
+    /// Clear pending share URLs.
+    func clearPendingShare() {
+        pendingShareURLs = nil
     }
 }

@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 77;
+	objectVersion = 63;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -35,7 +35,7 @@
 		33ABC8CA3B24A3243AE70EF4 /* ReconstructionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReconstructionView.swift; sourceTree = "<group>"; };
 		38D6EF7201F254BA1458AE4E /* GalleryViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryViewModel.swift; sourceTree = "<group>"; };
 		3B1AB64D476E8B13C542C95F /* GuidedCaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuidedCaptureView.swift; sourceTree = "<group>"; };
-		428512EE02C3040C5BA39EA1 /* ObjectCraft.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ObjectCraft.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		428512EE02C3040C5BA39EA1 /* ObjectCraft.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ObjectCraft.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		43D46D036692370E82D88911 /* ExportViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportViewModel.swift; sourceTree = "<group>"; };
 		50433A1A3986687D092334B8 /* ReconstructionError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReconstructionError.swift; sourceTree = "<group>"; };
 		66C444F2D220C1238D22AA60 /* LiDARDetectionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiDARDetectionService.swift; sourceTree = "<group>"; };
@@ -306,11 +306,6 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
-				TargetAttributes = {
-					167875F33F3AD0918DE43A3E = {
-						DevelopmentTeam = "";
-					};
-				};
 			};
 			buildConfigurationList = 4A7DBC208D2810AD5E7E5BCD /* Build configuration list for PBXProject "ObjectCraft" */;
 			compatibilityVersion = "Xcode 14.0";
@@ -322,7 +317,6 @@
 			);
 			mainGroup = 1CCAC107A746D12AF47EA554;
 			minimizedProjectReferenceProxies = 1;
-			preferredProjectObjectVersion = 77;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
@@ -441,7 +435,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = DB4A3HP486;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ObjectCraft/App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -460,7 +454,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = DB4A3HP486;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ObjectCraft/App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (

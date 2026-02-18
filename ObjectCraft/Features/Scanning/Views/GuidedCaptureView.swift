@@ -13,7 +13,6 @@ import RealityKit
 /// LiDAR unavailability, interruptions via scenePhase, and error/completion states.
 struct GuidedCaptureView: View {
     @State private var viewModel = CaptureViewModel()
-    @State private var showReconstruction = false
     @State private var reconstructionFolder: CaptureFolderManager?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dismiss) private var dismiss
@@ -31,11 +30,9 @@ struct GuidedCaptureView: View {
             }
         }
         .navigationBarHidden(true)
-        .fullScreenCover(isPresented: $showReconstruction) {
-            if let folder = reconstructionFolder {
-                NavigationStack {
-                    ReconstructionView(captureFolderManager: folder)
-                }
+        .fullScreenCover(item: $reconstructionFolder) { folder in
+            NavigationStack {
+                ReconstructionView(captureFolderManager: folder)
             }
         }
         .onAppear {
@@ -85,7 +82,16 @@ struct GuidedCaptureView: View {
                     Spacer()
                     captureControls
                 }
+
+                // Overlay that covers the black screen while AR camera initializes.
+                // ObjectCaptureView must be mounted for the pipeline to start,
+                // so we show this on top until the session reaches .ready state.
+                if viewModel.captureState == .idle {
+                    scannerLoadingOverlay
+                        .transition(.opacity)
+                }
             }
+            .animation(.easeInOut(duration: 0.4), value: viewModel.captureState)
         } else {
             loadingView
         }
@@ -245,6 +251,31 @@ struct GuidedCaptureView: View {
         }
     }
 
+    // MARK: - Scanner Loading Overlay
+
+    /// Animated overlay shown on top of ObjectCaptureView while the AR camera
+    /// initializes. Fades out when the session reaches .ready state.
+    private var scannerLoadingOverlay: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+
+            VStack(spacing: 20) {
+                Image(systemName: "viewfinder")
+                    .font(.system(size: 56, weight: .thin))
+                    .foregroundStyle(.white.opacity(0.8))
+                    .symbolEffect(.pulse, options: .repeating)
+
+                Text("Starting scanner...")
+                    .font(.headline)
+                    .foregroundStyle(.white.opacity(0.9))
+
+                ProgressView()
+                    .tint(.white.opacity(0.6))
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
     // MARK: - Loading View
 
     private var loadingView: some View {
@@ -266,9 +297,21 @@ struct GuidedCaptureView: View {
                 .padding(.top, 8)
 
                 Spacer()
-                ProgressView()
-                    .controlSize(.large)
-                    .tint(.white)
+
+                VStack(spacing: 20) {
+                    Image(systemName: "viewfinder")
+                        .font(.system(size: 56, weight: .thin))
+                        .foregroundStyle(.white.opacity(0.8))
+                        .symbolEffect(.pulse, options: .repeating)
+
+                    Text("Starting scanner...")
+                        .font(.headline)
+                        .foregroundStyle(.white.opacity(0.9))
+
+                    ProgressView()
+                        .tint(.white.opacity(0.6))
+                }
+
                 Spacer()
             }
         }
@@ -298,7 +341,6 @@ struct GuidedCaptureView: View {
             VStack(spacing: 12) {
                 Button {
                     reconstructionFolder = viewModel.completeAndPrepareForReconstruction()
-                    showReconstruction = true
                 } label: {
                     Text("Reconstruct 3D Model")
                         .font(.headline)

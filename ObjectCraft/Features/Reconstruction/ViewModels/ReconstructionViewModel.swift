@@ -143,7 +143,7 @@ final class ReconstructionViewModel {
         #if !targetEnvironment(simulator)
         do {
             var config = PhotogrammetrySession.Configuration()
-            config.sampleOrdering = .sequential
+            config.sampleOrdering = .unordered
             config.featureSensitivity = .normal
             config.isObjectMaskingEnabled = true
             config.checkpointDirectory = snapshotsURL
