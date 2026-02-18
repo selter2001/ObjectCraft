@@ -32,6 +32,8 @@ final class CaptureViewModel {
     private(set) var captureError: CaptureError?
     private(set) var numberOfImages: Int = 0
     private(set) var userCompletedScanPass: Bool = false
+    // Temporary debug info — remove after fixing
+    private(set) var debugInfo: String = "waiting..."
 
     // MARK: - Private Properties
 
@@ -214,41 +216,50 @@ final class CaptureViewModel {
     /// Map ObjectCaptureSession.CaptureState to our CaptureState and trigger actions
     private func syncState(from session: ObjectCaptureSession) {
         let sessionState = session.state
+        let stateDesc = String(describing: sessionState)
 
         switch sessionState {
         case .initializing:
-            // Session still starting up — keep idle or ready
+            debugInfo = "session: initializing"
             break
 
         case .ready:
             captureState = .ready
-            // Auto-start detection — call once when session enters .ready
             if !hasCalledStartDetecting {
                 hasCalledStartDetecting = true
-                _ = session.startDetecting()
+                let result = session.startDetecting()
+                debugInfo = "session: ready, startDetecting=\(result)"
+            } else {
+                debugInfo = "session: ready (detecting already called)"
             }
 
         case .detecting:
             captureState = .detecting
+            debugInfo = "session: detecting"
 
         case .capturing:
             captureState = .capturing
             updateCaptureMetrics(session: session)
+            debugInfo = "session: capturing (\(numberOfImages) imgs)"
 
         case .finishing:
             captureState = .finishing
+            debugInfo = "session: finishing"
 
         case .completed:
             captureState = .completed
             updateImageCount()
             stopPolling()
+            debugInfo = "session: completed"
 
         case .failed(let error):
             captureError = .sessionFailed(error.localizedDescription)
             captureState = .failed
             stopPolling()
+            debugInfo = "session: failed - \(error.localizedDescription)"
 
         @unknown default:
+            debugInfo = "session: unknown(\(stateDesc))"
             break
         }
     }
