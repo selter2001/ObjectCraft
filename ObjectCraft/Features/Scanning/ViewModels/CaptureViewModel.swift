@@ -8,16 +8,10 @@ import SwiftUI
 import RealityKit
 import ARKit
 
-/// Manages ObjectCaptureSession lifecycle and state observation.
+/// Manages ObjectCaptureSession lifecycle with direct state polling.
 ///
-/// Key design decisions:
-/// - `willSet { detachListeners() }` / `didSet { attachListeners() }` on `objectCaptureSession`
-///   provides automatic memory-leak-safe listener lifecycle (CRITICAL pattern).
-/// - `@ObservationIgnored` on `objectCaptureSession` because setting it won't trigger
-///   SwiftUI view updates. The separate `hasActiveSession` Bool drives reactivity.
-/// - NEVER calls `startDetecting()` — ObjectCaptureView manages detection internally.
-/// - All ObjectCaptureSession code is inside `#if !targetEnvironment(simulator)` blocks.
-/// - Uses `stateUpdates` AsyncSequence instead of polling for state changes.
+/// Uses polling of `session.state` instead of `stateUpdates` AsyncSequence
+/// because stateUpdates proved unreliable (missed state transitions on device).
 @MainActor
 @Observable
 final class CaptureViewModel {
@@ -26,13 +20,7 @@ final class CaptureViewModel {
 
     #if !targetEnvironment(simulator)
     @ObservationIgnored
-    var objectCaptureSession: ObjectCaptureSession? {
-        willSet { detachListeners() }
-        didSet {
-            guard objectCaptureSession != nil else { return }
-            attachListeners()
-        }
-    }
+    var objectCaptureSession: ObjectCaptureSession?
     #endif
 
     // MARK: - Observable State
@@ -48,9 +36,9 @@ final class CaptureViewModel {
     // MARK: - Private Properties
 
     private var captureFolder: CaptureFolderManager?
-    private var stateTask: Task<Void, Never>?
-    private var metricsTask: Task<Void, Never>?
+    private var pollingTask: Task<Void, Never>?
     private let lidarService = LiDARDetectionService()
+    private var hasCalledStartDetecting = false
 
     // MARK: - Nested Types
 
@@ -86,14 +74,17 @@ final class CaptureViewModel {
             configuration.checkpointDirectory = folder.snapshotsURL
             configuration.isOverCaptureEnabled = true
 
-            // Start session FIRST — so stateUpdates has content when listeners attach
+            // Start session FIRST
             session.start(imagesDirectory: folder.imagesURL, configuration: configuration)
 
-            // THEN assign to property — triggers didSet → attachListeners()
+            // Then store reference
             objectCaptureSession = session
             hasActiveSession = true
+            hasCalledStartDetecting = false
+
+            // Start polling session.state directly
+            startStatePolling()
             #else
-            // Simulator fallback: no ObjectCaptureSession available
             hasActiveSession = true
             captureState = .detecting
             #endif
@@ -118,7 +109,6 @@ final class CaptureViewModel {
     func finishCapture() {
         captureState = .finishing
         #if !targetEnvironment(simulator)
-        // session.finish() is NOT async/throwing — call synchronously
         objectCaptureSession?.finish()
         #else
         captureState = .completed
@@ -135,11 +125,11 @@ final class CaptureViewModel {
 
     /// Cancel the current capture session and clean up resources
     func cancelCapture() {
+        stopPolling()
+
         #if !targetEnvironment(simulator)
         objectCaptureSession?.cancel()
-        objectCaptureSession = nil  // triggers willSet (detach) + didSet skips (nil check)
-        #else
-        detachListeners()
+        objectCaptureSession = nil
         #endif
 
         if let folder = captureFolder {
@@ -152,21 +142,26 @@ final class CaptureViewModel {
         numberOfImages = 0
         userCompletedScanPass = false
         captureFolder = nil
+        hasCalledStartDetecting = false
     }
 
-    /// Resume session if needed after returning from background.
-    /// ObjectCaptureSession auto-resumes, so this is a no-op hook for future use.
+    /// Resume session if needed after returning from background
     func resumeIfNeeded() {
         // ObjectCaptureSession handles background/foreground transitions automatically.
-        // This method exists as a hook for future interruption logic if needed.
+        // Restart polling in case it was stopped.
+        #if !targetEnvironment(simulator)
+        if objectCaptureSession != nil && pollingTask == nil {
+            startStatePolling()
+        }
+        #endif
     }
 
     /// Reset the entire session state for a fresh start
     func resetSession() {
+        stopPolling()
+
         #if !targetEnvironment(simulator)
-        objectCaptureSession = nil  // triggers willSet (detach) + didSet skips (nil check)
-        #else
-        detachListeners()
+        objectCaptureSession = nil
         #endif
 
         hasActiveSession = false
@@ -175,15 +170,16 @@ final class CaptureViewModel {
         numberOfImages = 0
         userCompletedScanPass = false
         captureFolder = nil
+        hasCalledStartDetecting = false
     }
 
     /// Retry after a failure — cancels current session and creates a new one
     func retry() {
+        stopPolling()
+
         #if !targetEnvironment(simulator)
         objectCaptureSession?.cancel()
-        objectCaptureSession = nil  // triggers willSet (detach) + didSet skips (nil check)
-        #else
-        detachListeners()
+        objectCaptureSession = nil
         #endif
 
         if let oldFolder = captureFolder {
@@ -195,75 +191,62 @@ final class CaptureViewModel {
         numberOfImages = 0
         userCompletedScanPass = false
         captureState = .idle
+        hasCalledStartDetecting = false
 
         createSession()
     }
 
-    // MARK: - Private: State Observation
-
-    /// Attach async listener for ObjectCaptureSession.stateUpdates
-    /// Called automatically via objectCaptureSession.didSet
-    private func attachListeners() {
-        #if !targetEnvironment(simulator)
-        guard let session = objectCaptureSession else { return }
-
-        // Cancel any existing listener before attaching
-        stateTask?.cancel()
-        stateTask = nil
-
-        // Task inherits @MainActor context from the enclosing class
-        stateTask = Task {
-            for await newState in session.stateUpdates {
-                handleStateUpdate(newState)
-            }
-        }
-        #endif
-    }
-
-    /// Cancel the state observation task and metrics polling
-    /// Called automatically via objectCaptureSession.willSet
-    private func detachListeners() {
-        stateTask?.cancel()
-        stateTask = nil
-        metricsTask?.cancel()
-        metricsTask = nil
-    }
+    // MARK: - Private: State Polling
 
     #if !targetEnvironment(simulator)
-    /// Handle ObjectCaptureSession state transitions
-    private func handleStateUpdate(_ newState: ObjectCaptureSession.CaptureState) {
-        switch newState {
+    /// Poll session.state directly every 500ms — more reliable than stateUpdates AsyncSequence
+    private func startStatePolling() {
+        stopPolling()
+        pollingTask = Task {
+            while !Task.isCancelled {
+                guard let session = objectCaptureSession else { break }
+                syncState(from: session)
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+        }
+    }
+
+    /// Map ObjectCaptureSession.CaptureState to our CaptureState and trigger actions
+    private func syncState(from session: ObjectCaptureSession) {
+        let sessionState = session.state
+
+        switch sessionState {
         case .initializing:
-            // Session is still initializing camera — don't set .ready yet
+            // Session still starting up — keep idle or ready
             break
 
         case .ready:
-            // Handle backward transitions (e.g. ObjectCaptureView's built-in "Start Over" button
-            // can send session from .capturing back to .ready)
             captureState = .ready
-            // Auto-start detection — required to transition from .ready to .detecting.
-            // Retry with delay if session isn't fully ready yet.
-            startDetectingWithRetry()
+            // Auto-start detection — call once when session enters .ready
+            if !hasCalledStartDetecting {
+                hasCalledStartDetecting = true
+                _ = session.startDetecting()
+            }
 
         case .detecting:
             captureState = .detecting
 
         case .capturing:
             captureState = .capturing
-            updateCaptureMetrics()
-            startMetricsPolling()
+            updateCaptureMetrics(session: session)
 
         case .finishing:
             captureState = .finishing
-            stopMetricsPolling()
 
         case .completed:
             captureState = .completed
             updateImageCount()
+            stopPolling()
 
         case .failed(let error):
             captureError = .sessionFailed(error.localizedDescription)
             captureState = .failed
+            stopPolling()
 
         @unknown default:
             break
@@ -271,45 +254,17 @@ final class CaptureViewModel {
     }
 
     /// Update image count and scan pass status during capture
-    private func updateCaptureMetrics() {
+    private func updateCaptureMetrics(session: ObjectCaptureSession) {
         updateImageCount()
-        if let session = objectCaptureSession {
-            userCompletedScanPass = session.userCompletedScanPass
-        }
-    }
-    /// Try to start detecting with retries — startDetecting() returns Bool
-    /// and may fail if called too early after session enters .ready
-    private func startDetectingWithRetry() {
-        guard let session = objectCaptureSession else { return }
-        if session.startDetecting() { return }
-        // If first attempt fails, retry with delays
-        Task {
-            for _ in 0..<5 {
-                try? await Task.sleep(for: .milliseconds(300))
-                guard captureState == .ready else { return }
-                if session.startDetecting() { return }
-            }
-        }
-    }
-
-    /// Start periodic polling for image count and scan pass status during capture
-    private func startMetricsPolling() {
-        stopMetricsPolling()
-        metricsTask = Task {
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1))
-                guard !Task.isCancelled, captureState == .capturing else { break }
-                updateCaptureMetrics()
-            }
-        }
-    }
-
-    /// Stop periodic metrics polling
-    private func stopMetricsPolling() {
-        metricsTask?.cancel()
-        metricsTask = nil
+        userCompletedScanPass = session.userCompletedScanPass
     }
     #endif
+
+    /// Stop state polling
+    private func stopPolling() {
+        pollingTask?.cancel()
+        pollingTask = nil
+    }
 
     /// Update the image count from the capture folder
     private func updateImageCount() {
