@@ -18,7 +18,9 @@ struct GuidedCaptureView: View {
 
     var body: some View {
         ZStack {
-            if !viewModel.isLiDARAvailable && viewModel.lidarErrorMessage != nil {
+            if viewModel.captureState == .completed {
+                completedView
+            } else if !viewModel.isLiDARAvailable && viewModel.lidarErrorMessage != nil {
                 lidarUnavailableView
             } else if viewModel.hasActiveSession {
                 captureSessionView
@@ -34,7 +36,11 @@ struct GuidedCaptureView: View {
             }
         }
         .onDisappear {
-            viewModel.cancelCapture()
+            // Only cancel if session hasn't completed — otherwise we'd wipe
+            // the completion state before completedView can display.
+            if viewModel.captureState != .completed {
+                viewModel.cancelCapture()
+            }
         }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
@@ -48,8 +54,6 @@ struct GuidedCaptureView: View {
     @ViewBuilder
     private var captureSessionView: some View {
         switch viewModel.captureState {
-        case .completed:
-            completedView
         case .failed:
             failedView
         default:
@@ -194,9 +198,18 @@ struct GuidedCaptureView: View {
             .background(.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))
             .padding(.bottom, 40)
 
-        case .ready, .detecting:
-            // ObjectCaptureView handles detection internally.
-            // Show "Start Capture" so user can begin once object is positioned.
+        case .ready:
+            // Waiting for ObjectCaptureView to detect the object and show bounding box.
+            Text("Position your object in the frame")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.white)
+                .padding(.vertical, 12)
+                .padding(.horizontal, 20)
+                .background(.black.opacity(0.5), in: Capsule())
+                .padding(.bottom, 40)
+
+        case .detecting:
+            // Bounding box is visible — user can start capturing.
             Button {
                 viewModel.startCapturing()
             } label: {
