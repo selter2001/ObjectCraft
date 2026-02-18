@@ -49,6 +49,7 @@ final class CaptureViewModel {
 
     private var captureFolder: CaptureFolderManager?
     private var stateTask: Task<Void, Never>?
+    private var metricsTask: Task<Void, Never>?
     private let lidarService = LiDARDetectionService()
 
     // MARK: - Nested Types
@@ -221,11 +222,13 @@ final class CaptureViewModel {
         #endif
     }
 
-    /// Cancel the state observation task
+    /// Cancel the state observation task and metrics polling
     /// Called automatically via objectCaptureSession.willSet
     private func detachListeners() {
         stateTask?.cancel()
         stateTask = nil
+        metricsTask?.cancel()
+        metricsTask = nil
     }
 
     #if !targetEnvironment(simulator)
@@ -239,6 +242,8 @@ final class CaptureViewModel {
             // Handle backward transitions (e.g. ObjectCaptureView's built-in "Start Over" button
             // can send session from .capturing back to .ready)
             captureState = .ready
+            // Auto-start detection — required to transition from .ready to .detecting
+            _ = objectCaptureSession?.startDetecting()
 
         case .detecting:
             captureState = .detecting
@@ -246,9 +251,11 @@ final class CaptureViewModel {
         case .capturing:
             captureState = .capturing
             updateCaptureMetrics()
+            startMetricsPolling()
 
         case .finishing:
             captureState = .finishing
+            stopMetricsPolling()
 
         case .completed:
             captureState = .completed
@@ -269,6 +276,23 @@ final class CaptureViewModel {
         if let session = objectCaptureSession {
             userCompletedScanPass = session.userCompletedScanPass
         }
+    }
+    /// Start periodic polling for image count and scan pass status during capture
+    private func startMetricsPolling() {
+        stopMetricsPolling()
+        metricsTask = Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled, captureState == .capturing else { break }
+                updateCaptureMetrics()
+            }
+        }
+    }
+
+    /// Stop periodic metrics polling
+    private func stopMetricsPolling() {
+        metricsTask?.cancel()
+        metricsTask = nil
     }
     #endif
 

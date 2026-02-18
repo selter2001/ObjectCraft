@@ -186,8 +186,17 @@ struct GuidedCaptureView: View {
             .background(.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))
             .padding(.bottom, 40)
 
+        case .ready:
+            Text("Point camera at object…")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.white)
+                .padding(.vertical, 12)
+                .padding(.horizontal, 20)
+                .background(.black.opacity(0.5), in: Capsule())
+                .padding(.bottom, 40)
+
         default:
-            // .ready, .idle — ObjectCaptureView shows its own coaching UI
+            // .idle — waiting for session
             EmptyView()
         }
     }
