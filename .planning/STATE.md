@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-13)
 
 **Core value:** Users can turn any physical object into a high-quality 3D model (.usdz/.obj) through a guided, error-proof scanning workflow — from capture to export in one session
-**Current focus:** Phase 2 - Guided Capture (complete)
+**Current focus:** Phase 3 - Model Reconstruction (in progress)
 
 ## Current Position
 
-Phase: 2 of 5 (Guided Capture)
-Plan: 2 of 2 in current phase
-Status: Complete
-Last activity: 2026-02-18 - Completed 02-02-PLAN.md (CaptureViewModel + GuidedCaptureView)
+Phase: 3 of 5 (Model Reconstruction)
+Plan: 1 of 2 in current phase
+Status: In progress
+Last activity: 2026-02-18 - Completed 03-01-PLAN.md (ReconstructionError + ReconstructionViewModel)
 
-Progress: [████████████████░░░░░░░░░░░░] 28.6% (Overall: 4/14 plans complete)
+Progress: [██████████████████████░░░░░░] 35.7% (Overall: 5/14 plans complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 4
-- Average duration: ~3 min
-- Total execution time: ~0.2 hours
+- Total plans completed: 5
+- Average duration: ~3.3 min
+- Total execution time: ~0.27 hours
 
 **By Phase:**
 
@@ -29,10 +29,11 @@ Progress: [████████████████░░░░░░░
 |-------|-------|-------|----------|
 | 01-project-setup-infrastructure | 2/2 | 5 min | 2.5 min |
 | 02-guided-capture | 2/2 | ~6 min | ~3 min |
+| 03-model-reconstruction | 1/2 | 4 min | 4 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (3 min), 01-02 (2 min), 02-01 (3.5 min), 02-02 (~3 min)
-- Trend: Stable (averaging ~3 min/plan)
+- Last 5 plans: 01-02 (2 min), 02-01 (3.5 min), 02-02 (~3 min), 03-01 (4 min)
+- Trend: Stable (averaging ~3.3 min/plan)
 
 *Updated after each plan completion*
 
@@ -61,6 +62,10 @@ Recent decisions affecting current work:
 - User-triggered startDetecting() matching Apple's GuidedCapture sample pattern (02-02)
 - @ObservationIgnored on objectCaptureSession — separate hasActiveSession Bool for SwiftUI reactivity (02-02)
 - completedView at top-level ZStack body, not gated by hasActiveSession (02-02)
+- nonisolated runPhotogrammetry for genuine off-MainActor execution with MainActor.run for UI updates (03-01)
+- Task.detached(priority: .userInitiated) for PhotogrammetrySession (03-01)
+- .reduced detail level only option on iOS (03-01)
+- Simulator stub with progress simulation for development builds (03-01)
 
 ### Pending Todos
 
@@ -72,6 +77,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-02-18 - Phase 2 execution (plans 01-02, full phase complete)
-Stopped at: Completed 02-02-PLAN.md (CaptureViewModel + GuidedCaptureView). Phase 02 fully complete. Ready for Phase 03 (Reconstruction).
-Resume file: .planning/phases/02-guided-capture/02-02-SUMMARY.md
+Last session: 2026-02-18 - Phase 3 execution (plan 01 complete)
+Stopped at: Completed 03-01-PLAN.md (ReconstructionError + ReconstructionViewModel). Ready for 03-02 (ReconstructionView UI).
+Resume file: .planning/phases/03-model-reconstruction/03-01-SUMMARY.md
