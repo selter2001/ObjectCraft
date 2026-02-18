@@ -16,7 +16,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 2: Guided Capture** - LiDAR-based object capture with real-time feedback ✓
 - [x] **Phase 3: Model Reconstruction** - On-device photogrammetry processing ✓
 - [x] **Phase 4: Gallery & Preview** - Scan management with 3D model preview ✓
-- [ ] **Phase 5: Export Workflows** - Multi-format export and professional integration
+- [x] **Phase 5: Export Workflows** - Multi-format export and professional integration
 
 ## Phase Details
 
@@ -95,8 +95,8 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 05-01-PLAN.md -- ExportService (OBJ conversion + ZIP) and USDZ/OBJ export in ModelPreviewView
-- [ ] 05-02-PLAN.md -- Raw captures ZIP export and batch multi-format export
+- [x] 05-01-PLAN.md -- ExportService (OBJ conversion + ZIP) and USDZ/OBJ export in ModelPreviewView
+- [x] 05-02-PLAN.md -- Raw captures ZIP export and batch multi-format export
 
 ## Progress
 
@@ -109,4 +109,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 2. Guided Capture | 2/2 | ✓ Complete | 2026-02-18 |
 | 3. Model Reconstruction | 2/2 | ✓ Complete | 2026-02-18 |
 | 4. Gallery & Preview | 2/2 | ✓ Complete | 2026-02-18 |
-| 5. Export Workflows | 0/2 | Not started | - |
+| 5. Export Workflows | 2/2 | Complete | 2026-02-18 |

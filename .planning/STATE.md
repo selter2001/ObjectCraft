@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-13)
 
 **Core value:** Users can turn any physical object into a high-quality 3D model (.usdz/.obj) through a guided, error-proof scanning workflow — from capture to export in one session
-**Current focus:** Phase 5 - Export Workflows (in progress). Plan 05-01 complete, Plan 05-02 next.
+**Current focus:** All phases complete. Project is feature-complete.
 
 ## Current Position
 
 Phase: 5 of 5 (Export Workflows)
-Plan: 1 of 2 in current phase
-Status: In progress
-Last activity: 2026-02-18 - Completed 05-01-PLAN.md (USDZ sharing + OBJ export from ModelPreviewView)
+Plan: 2 of 2 in current phase
+Status: Complete
+Last activity: 2026-02-18 - Completed 05-02-PLAN.md (raw captures ZIP export + batch multi-format export)
 
-Progress: [██████████████████████████████████░░░] 64.3% (Overall: 9/14 plans complete)
+Progress: [████████████████████████████████████████] 100% (Overall: 10/10 plans complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 9
-- Average duration: ~3.4 min
-- Total execution time: ~0.5 hours
+- Total plans completed: 10
+- Average duration: ~3.5 min
+- Total execution time: ~35 min
 
 **By Phase:**
 
@@ -31,11 +31,11 @@ Progress: [███████████████████████
 | 02-guided-capture | 2/2 | ~6 min | ~3 min |
 | 03-model-reconstruction | 2/2 | 7 min | 3.5 min |
 | 04-gallery-preview | 2/2 | ~8 min | ~4 min |
-| 05-export-workflows | 1/2 | 4 min | 4 min |
+| 05-export-workflows | 2/2 | 8 min | 4 min |
 
 **Recent Trend:**
-- Last 5 plans: 03-02 (3 min), 04-01 (4 min), 04-02 (4 min), 05-01 (4 min)
-- Trend: Stable (averaging ~3.7 min/plan)
+- Last 5 plans: 03-02 (3 min), 04-01 (4 min), 04-02 (4 min), 05-01 (4 min), 05-02 (4 min)
+- Trend: Stable (averaging ~3.8 min/plan)
 
 *Updated after each plan completion*
 
@@ -83,10 +83,13 @@ Recent decisions affecting current work:
 - ExportService as struct with static nonisolated methods — Sendable, matches CaptureFolderManager pattern (05-01)
 - NSFileCoordinator .forUploading for ZIP creation — no third-party libraries (05-01)
 - ShareLink for direct USDZ sharing, stateful OBJ button swaps to ShareLink after conversion (05-01)
+- Stateful menu items swap from prepare Button to ShareLink — avoids sheets and UIKit wrapping (05-02)
+- Batch export collects partial successes — USDZ always included, OBJ/raw may fail individually (05-02)
+- Clear Exports destructive action resets all export state to initial (05-02)
 
 ### Pending Todos
 
-- Plan 05-02: Raw captures export, batch export from GalleryView
+None. All plans complete.
 
 ### Blockers/Concerns
 
@@ -94,7 +97,7 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-02-18 - Phase 5, Plan 1 complete
-Stopped at: Completed 05-01-PLAN.md (ExportError, ExportService, ExportViewModel, ModelPreviewView export toolbar).
-Resume file: .planning/phases/05-export-workflows/05-01-SUMMARY.md
-Next: Plan 05-02 (raw captures export, batch operations)
+Last session: 2026-02-18 - All phases complete
+Stopped at: Completed 05-02-PLAN.md (raw captures ZIP export + batch multi-format export). Project feature-complete.
+Resume file: .planning/phases/05-export-workflows/05-02-SUMMARY.md
+Next: None — all 10 plans across 5 phases executed successfully.
