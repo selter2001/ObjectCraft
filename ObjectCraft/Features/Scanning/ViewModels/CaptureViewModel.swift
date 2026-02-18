@@ -76,16 +76,33 @@ final class CaptureViewModel {
             configuration.checkpointDirectory = folder.snapshotsURL
             configuration.isOverCaptureEnabled = true
 
-            // Start session FIRST
             session.start(imagesDirectory: folder.imagesURL, configuration: configuration)
 
-            // Then store reference
+            // Store session reference but DON'T set hasActiveSession yet —
+            // ObjectCaptureView must not mount until startDetecting() completes.
             objectCaptureSession = session
-            hasActiveSession = true
             hasCalledStartDetecting = false
 
-            // Start polling session.state directly
-            startStatePolling()
+            // Wait for .ready state, call startDetecting(), THEN mount the view.
+            Task {
+                // Poll quickly for .ready (up to 5 seconds)
+                for _ in 0..<100 {
+                    if session.state == .ready { break }
+                    try? await Task.sleep(for: .milliseconds(50))
+                }
+
+                debugInfo = "pre-mount state: \(session.state)"
+
+                if session.state == .ready {
+                    hasCalledStartDetecting = true
+                    let result = session.startDetecting()
+                    debugInfo = "startDetecting() before mount: \(result)"
+                }
+
+                // NOW mount ObjectCaptureView
+                hasActiveSession = true
+                startStatePolling()
+            }
             #else
             hasActiveSession = true
             captureState = .detecting
@@ -225,15 +242,10 @@ final class CaptureViewModel {
 
         case .ready:
             captureState = .ready
-            // Call startDetecting() exactly once to transition .ready → .detecting.
-            // Must not call it repeatedly — causes invalidState("running") error.
-            if !hasCalledStartDetecting {
-                hasCalledStartDetecting = true
-                _ = session.startDetecting()
-                debugInfo = "session: ready → startDetecting() called"
-            } else {
-                debugInfo = "session: ready"
-            }
+            // startDetecting() is called in createSession() before ObjectCaptureView mounts.
+            // Do NOT call it here — ObjectCaptureView changes internal state to "running"
+            // which causes invalidState error.
+            debugInfo = "session: ready (detecting=\(hasCalledStartDetecting))"
 
         case .detecting:
             captureState = .detecting
