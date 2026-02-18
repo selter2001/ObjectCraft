@@ -225,9 +225,15 @@ final class CaptureViewModel {
 
         case .ready:
             captureState = .ready
-            // Do NOT call startDetecting() — ObjectCaptureView manages detection internally.
-            // Calling it causes invalidState("running") error.
-            debugInfo = "session: ready"
+            // Call startDetecting() exactly once to transition .ready → .detecting.
+            // Must not call it repeatedly — causes invalidState("running") error.
+            if !hasCalledStartDetecting {
+                hasCalledStartDetecting = true
+                _ = session.startDetecting()
+                debugInfo = "session: ready → startDetecting() called"
+            } else {
+                debugInfo = "session: ready"
+            }
 
         case .detecting:
             captureState = .detecting
