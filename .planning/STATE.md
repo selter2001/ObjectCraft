@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-13)
 
 **Core value:** Users can turn any physical object into a high-quality 3D model (.usdz/.obj) through a guided, error-proof scanning workflow — from capture to export in one session
-**Current focus:** Phase 4 - Gallery & Preview (complete). Phase 5 - Export & Share is next.
+**Current focus:** Phase 5 - Export Workflows (in progress). Plan 05-01 complete, Plan 05-02 next.
 
 ## Current Position
 
-Phase: 4 of 5 (Gallery & Preview)
-Plan: 2 of 2 in current phase
-Status: Phase complete
-Last activity: 2026-02-18 - Completed 04-02-PLAN.md (ModelPreviewView + navigation wiring)
+Phase: 5 of 5 (Export Workflows)
+Plan: 1 of 2 in current phase
+Status: In progress
+Last activity: 2026-02-18 - Completed 05-01-PLAN.md (USDZ sharing + OBJ export from ModelPreviewView)
 
-Progress: [████████████████████████████████░░] 57.1% (Overall: 8/14 plans complete)
+Progress: [██████████████████████████████████░░░] 64.3% (Overall: 9/14 plans complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 8
+- Total plans completed: 9
 - Average duration: ~3.4 min
-- Total execution time: ~0.44 hours
+- Total execution time: ~0.5 hours
 
 **By Phase:**
 
@@ -31,10 +31,11 @@ Progress: [███████████████████████
 | 02-guided-capture | 2/2 | ~6 min | ~3 min |
 | 03-model-reconstruction | 2/2 | 7 min | 3.5 min |
 | 04-gallery-preview | 2/2 | ~8 min | ~4 min |
+| 05-export-workflows | 1/2 | 4 min | 4 min |
 
 **Recent Trend:**
-- Last 5 plans: 03-01 (4 min), 03-02 (3 min), 04-01 (4 min), 04-02 (4 min)
-- Trend: Stable (averaging ~3.4 min/plan)
+- Last 5 plans: 03-02 (3 min), 04-01 (4 min), 04-02 (4 min), 05-01 (4 min)
+- Trend: Stable (averaging ~3.7 min/plan)
 
 *Updated after each plan completion*
 
@@ -78,11 +79,14 @@ Recent decisions affecting current work:
 - Entity loaded inside RealityView make: closure — required for Swift 6 actor isolation (04-02)
 - .realityViewCameraControls(.orbit) — built-in orbit+zoom, zero gesture boilerplate (04-02)
 - Browse Gallery uses .secondary.opacity(0.15) styling — preserves primary/secondary CTA hierarchy (04-02)
+- Task.detached returns Result<URL, ExportError> instead of [weak self] capture — Swift 6 data race avoidance (05-01)
+- ExportService as struct with static nonisolated methods — Sendable, matches CaptureFolderManager pattern (05-01)
+- NSFileCoordinator .forUploading for ZIP creation — no third-party libraries (05-01)
+- ShareLink for direct USDZ sharing, stateful OBJ button swaps to ShareLink after conversion (05-01)
 
 ### Pending Todos
 
-- Plan 05-01: Export via UIActivityViewController from ModelPreviewView toolbar
-- Plan 05-02: Share sheet improvements, batch export from GalleryView (TBD per phase plan)
+- Plan 05-02: Raw captures export, batch export from GalleryView
 
 ### Blockers/Concerns
 
@@ -90,7 +94,7 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-02-18 - Phase 4, Plan 2 complete (phase complete)
-Stopped at: Completed 04-02-PLAN.md (ModelPreviewView, gallery-to-preview nav, Browse Gallery button).
-Resume file: .planning/phases/04-gallery-preview/04-02-SUMMARY.md
-Next: Phase 5 (Export & Share) — see .planning/ROADMAP.md
+Last session: 2026-02-18 - Phase 5, Plan 1 complete
+Stopped at: Completed 05-01-PLAN.md (ExportError, ExportService, ExportViewModel, ModelPreviewView export toolbar).
+Resume file: .planning/phases/05-export-workflows/05-01-SUMMARY.md
+Next: Plan 05-02 (raw captures export, batch operations)
