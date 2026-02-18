@@ -16,6 +16,7 @@
 		29271D8DD0DF87F1400474EE /* ReconstructionViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C36750C7FD82C15AAD27AAC2 /* ReconstructionViewModel.swift */; };
 		4E7B4F740E74153F84CD662E /* CaptureError.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE235C53C7FAFDADCF7D53E9 /* CaptureError.swift */; };
 		6A2ED28F90AD380D8AD554F0 /* LiDARDetectionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66C444F2D220C1238D22AA60 /* LiDARDetectionService.swift */; };
+		7B5A615E6ECB901E23459C48 /* ModelPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDFFD0F1C3F2B2925F55B7C9 /* ModelPreviewView.swift */; };
 		9A56AC1CAADDE4A6D4C67F1F /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19FB29C33C30C2DB18B4D21A /* ContentView.swift */; };
 		A70AC9985FECFA752D82B22A /* GalleryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38D6EF7201F254BA1458AE4E /* GalleryViewModel.swift */; };
 		AB1C2AE3D8C6923CAE6FBF29 /* GalleryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D53B9ECBCCEAFAA11C1F6E3B /* GalleryView.swift */; };
@@ -35,6 +36,7 @@
 		66C444F2D220C1238D22AA60 /* LiDARDetectionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiDARDetectionService.swift; sourceTree = "<group>"; };
 		884437EE4B6B036EDDA688D0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A49FD7FBC6B516DDBFDB1B53 /* CaptureViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureViewModel.swift; sourceTree = "<group>"; };
+		BDFFD0F1C3F2B2925F55B7C9 /* ModelPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelPreviewView.swift; sourceTree = "<group>"; };
 		BE235C53C7FAFDADCF7D53E9 /* CaptureError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureError.swift; sourceTree = "<group>"; };
 		C36750C7FD82C15AAD27AAC2 /* ReconstructionViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReconstructionViewModel.swift; sourceTree = "<group>"; };
 		D53B9ECBCCEAFAA11C1F6E3B /* GalleryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryView.swift; sourceTree = "<group>"; };
@@ -108,6 +110,7 @@
 		6A1E898A8E7C2F0BC20F2303 /* Preview */ = {
 			isa = PBXGroup;
 			children = (
+				AA17F924EFA9ABD8290C498E /* Views */,
 			);
 			path = Preview;
 			sourceTree = "<group>";
@@ -153,6 +156,14 @@
 			isa = PBXGroup;
 			children = (
 				3B1AB64D476E8B13C542C95F /* GuidedCaptureView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		AA17F924EFA9ABD8290C498E /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				BDFFD0F1C3F2B2925F55B7C9 /* ModelPreviewView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -303,6 +314,7 @@
 				A70AC9985FECFA752D82B22A /* GalleryViewModel.swift in Sources */,
 				1DE96E318CEB4FF2BF3B9E97 /* GuidedCaptureView.swift in Sources */,
 				6A2ED28F90AD380D8AD554F0 /* LiDARDetectionService.swift in Sources */,
+				7B5A615E6ECB901E23459C48 /* ModelPreviewView.swift in Sources */,
 				06877021EA28B96CAD3BDDAF /* ObjectCraftApp.swift in Sources */,
 				AC86D7918139CC0D76CB18DF /* ReconstructionError.swift in Sources */,
 				154485F2928BBC7B0EABBA2F /* ReconstructionView.swift in Sources */,
