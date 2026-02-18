@@ -115,16 +115,26 @@ struct GuidedCaptureView: View {
         switch viewModel.captureState {
         case .capturing:
             VStack(spacing: 12) {
-                HStack(spacing: 6) {
-                    Image(systemName: "photo.fill")
-                        .foregroundStyle(.white)
-                    Text("\(viewModel.numberOfImages) photos")
-                        .foregroundStyle(.white)
+                if viewModel.numberOfImages == 0 {
+                    // SLAM initializing — guide the user
+                    Text("Slowly move around the object…")
                         .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.white)
+                        .padding(.vertical, 8)
+                        .padding(.horizontal, 16)
+                        .background(.black.opacity(0.5), in: Capsule())
+                } else {
+                    HStack(spacing: 6) {
+                        Image(systemName: "photo.fill")
+                            .foregroundStyle(.white)
+                        Text("\(viewModel.numberOfImages) photos")
+                            .foregroundStyle(.white)
+                            .font(.subheadline.weight(.medium))
+                    }
+                    .padding(.vertical, 8)
+                    .padding(.horizontal, 16)
+                    .background(.black.opacity(0.5), in: Capsule())
                 }
-                .padding(.vertical, 8)
-                .padding(.horizontal, 16)
-                .background(.black.opacity(0.5), in: Capsule())
 
                 if viewModel.userCompletedScanPass {
                     HStack(spacing: 6) {
@@ -161,8 +171,12 @@ struct GuidedCaptureView: View {
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 16)
-                            .background(.blue, in: RoundedRectangle(cornerRadius: 14))
+                            .background(
+                                viewModel.numberOfImages > 0 ? .blue : .gray,
+                                in: RoundedRectangle(cornerRadius: 14)
+                            )
                     }
+                    .disabled(viewModel.numberOfImages == 0)
                 }
             }
             .padding(.horizontal, 24)
